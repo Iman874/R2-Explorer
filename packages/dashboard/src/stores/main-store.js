@@ -12,6 +12,16 @@ export const useMainStore = defineStore("main", {
 
 		// Frontend data
 		buckets: [],
+		storageTotal: 0,
+		storageLoaded: false,
+		// Kuota diatur user (R2 tidak punya kuota); 0 = tidak ditampilkan.
+		quotaGb: (() => {
+			try {
+				return Number(localStorage.getItem("r2drive:quotaGb")) || 0;
+			} catch (e) {
+				return 0;
+			}
+		})(),
 	}),
 	getters: {
 		serverUrl() {
@@ -22,6 +32,33 @@ export const useMainStore = defineStore("main", {
 		},
 	},
 	actions: {
+		// Terapkan data /server/config ke store. Dipakai juga saat offline
+		// dengan config terakhir yang tersimpan.
+		applyServerConfig: function (data) {
+			this.apiReadonly = data.config?.readonly ?? true;
+			this.config = data.config || {};
+			this.auth = data.auth || {};
+			this.version = data.version || "";
+			this.showHiddenFiles = data.config?.showHiddenFiles ?? false;
+			this.buckets = data.buckets || [];
+
+			try {
+				const hiddenOverride = localStorage.getItem("r2drive:showHidden");
+				if (hiddenOverride !== null) {
+					this.showHiddenFiles = hiddenOverride === "true";
+				}
+			} catch (e) {
+				// localStorage tidak tersedia; pakai nilai dari server.
+			}
+		},
+		cachedServerConfig: () => {
+			try {
+				const raw = localStorage.getItem("r2drive:last-config");
+				return raw ? JSON.parse(raw) : null;
+			} catch (e) {
+				return null;
+			}
+		},
 		async loadServerConfigs(router, q, handleError = false) {
 			// This is the initial requests to server, that also checks if user needs auth
 
@@ -30,12 +67,16 @@ export const useMainStore = defineStore("main", {
 					validateStatus: (status) => status >= 200 && status < 300,
 				});
 
-				this.apiReadonly = response.data.config.readonly;
-				this.config = response.data.config;
-				this.auth = response.data.auth;
-				this.version = response.data.version;
-				this.showHiddenFiles = response.data.config.showHiddenFiles;
-				this.buckets = response.data.buckets;
+				this.applyServerConfig(response.data);
+				try {
+					// Simpan untuk boot offline berikutnya.
+					localStorage.setItem(
+						"r2drive:last-config",
+						JSON.stringify(response.data),
+					);
+				} catch (e) {
+					// localStorage penuh/diblokir; offline boot tidak tersedia.
+				}
 
 				const url = new URL(window.location.href);
 				if (url.searchParams.get("next")) {
@@ -50,7 +91,18 @@ export const useMainStore = defineStore("main", {
 				return true;
 			} catch (error) {
 				console.log(error);
-				if (error.response.status === 302) {
+
+				// Offline / jaringan mati: pakai config terakhir yang tersimpan,
+				// sehingga daftar file dari cache service worker tetap bisa dibuka.
+				if (!error.response) {
+					const cached = this.cachedServerConfig();
+					if (cached) {
+						this.applyServerConfig(cached);
+						return true;
+					}
+				}
+
+				if (error.response?.status === 302) {
 					// Handle cloudflare access login page
 					const nextUrl = error.response.headers.Location;
 					if (nextUrl) {
@@ -59,7 +111,7 @@ export const useMainStore = defineStore("main", {
 				}
 
 				if (handleError) {
-					const respText = await error.response.data;
+					const respText = await error.response?.data;
 					if (respText === "Authentication error: Basic Auth required") {
 						await router.push({
 							name: "login",
@@ -79,6 +131,23 @@ export const useMainStore = defineStore("main", {
 			}
 
 			return false;
+		},
+		setStorageInfo: function (totalBytes, loaded) {
+			this.storageTotal = totalBytes;
+			this.storageLoaded = loaded;
+		},
+		setQuotaGb: function (value) {
+			const quota = Math.max(0, Number(value) || 0);
+			this.quotaGb = quota;
+			try {
+				if (quota > 0) {
+					localStorage.setItem("r2drive:quotaGb", String(quota));
+				} else {
+					localStorage.removeItem("r2drive:quotaGb");
+				}
+			} catch (e) {
+				// localStorage tidak tersedia; kuota berlaku di sesi ini saja.
+			}
 		},
 	},
 });

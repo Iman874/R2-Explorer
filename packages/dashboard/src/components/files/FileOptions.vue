@@ -202,21 +202,75 @@ export default defineComponent({
 			}
 
 			this.loading = true;
-			await apiHandler.renameObject(
-				this.selectedBucket,
-				this.row.key,
-				this.row.key.split("/").slice(0, -1).concat(this.renameInput).join("/"),
-			);
+			try {
+				if (this.row.type === "folder") {
+					await this.renameFolder(
+						this.row.key.endsWith("/") ? this.row.key : `${this.row.key}/`,
+						this.renameInput,
+					);
+				} else {
+					await apiHandler.renameObject(
+						this.selectedBucket,
+						this.row.key,
+						this.row.key
+							.split("/")
+							.slice(0, -1)
+							.concat(this.renameInput)
+							.join("/"),
+					);
+				}
 
-			this.$bus.emit("fetchFiles");
-			this.reset();
-			this.q.notify({
-				group: false,
-				icon: "done", // we add an icon
-				spinner: false, // we reset the spinner setting so the icon can be displayed
-				message: "File renamed!",
-				timeout: 2500, // we will timeout it in 2.5s
-			});
+				this.q.notify({
+					group: false,
+					icon: "done", // we add an icon
+					spinner: false, // we reset the spinner setting so the icon can be displayed
+					message: "Renamed!",
+					timeout: 2500, // we will timeout it in 2.5s
+				});
+			} catch (err) {
+				this.q.notify({
+					group: false,
+					icon: "error",
+					spinner: false,
+					message: `Rename failed: ${err.message || err}`,
+					timeout: 4000,
+				});
+			} finally {
+				this.$bus.emit("fetchFiles");
+				this.reset();
+			}
+		},
+		// Ganti nama folder = pindahkan seluruh isi ke prefix baru, lalu hapus
+		// penanda folder lama. Menolak bila tujuan berada di dalam folder asal.
+		renameFolder: async function (oldPrefix, newName) {
+			const parent = oldPrefix.split("/").slice(0, -2).join("/");
+			const newPrefix = `${parent ? `${parent}/` : ""}${newName}/`;
+
+			if (newPrefix === oldPrefix) {
+				return;
+			}
+			if (newPrefix.startsWith(oldPrefix)) {
+				throw new Error("Cannot move a folder into itself");
+			}
+
+			const contents = await apiHandler.fetchFile(
+				this.selectedBucket,
+				oldPrefix,
+				"",
+			);
+			await apiHandler.createFolder(newPrefix, this.selectedBucket);
+			for (const inner of contents) {
+				if (!inner.key || inner.key.endsWith("/")) continue;
+				const rel = inner.key.slice(oldPrefix.length);
+				await apiHandler.renameObject(
+					this.selectedBucket,
+					inner.key,
+					`${newPrefix}${rel}`,
+				);
+			}
+			await apiHandler
+				.deleteObject(oldPrefix, this.selectedBucket)
+				.catch(() => null);
 		},
 		updateConfirm: async function () {
 			this.loading = true;
@@ -341,7 +395,7 @@ export default defineComponent({
 
 <style scoped>
 code {
-  background-color: #e9e9e9;
+  background-color: var(--drive-code-bg);
   padding: 0.25em;
 }
 </style>

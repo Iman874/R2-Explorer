@@ -1,6 +1,7 @@
 import { OpenAPIRoute } from "chanfana";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { hasReadAccess, loadPermissions } from "../../foundation/permissions";
 import type { AppContext } from "../../types";
 
 export class GetObject extends OpenAPIRoute {
@@ -44,6 +45,19 @@ export class GetObject extends OpenAPIRoute {
 				);
 			} catch {
 				filePath = escape(atob(decodeURIComponent(data.params.key)));
+			}
+		}
+
+		if (c.get("authentication_role") === "viewer") {
+			const entries = await loadPermissions(c.env);
+			const allowed = hasReadAccess(
+				entries,
+				bucketName,
+				filePath,
+				c.get("authentication_username") || "",
+			);
+			if (!allowed) {
+				throw new HTTPException(403, { message: "No access to this object" });
 			}
 		}
 

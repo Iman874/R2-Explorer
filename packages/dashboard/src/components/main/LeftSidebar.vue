@@ -1,67 +1,116 @@
 <template>
-  <div class="q-pa-md" style="height: 100%">
-    <div class="flex column" style="height: 100%">
-      <q-btn v-if="mainStore.apiReadonly" color="red" stack class="q-mb-lg" label="Read only" />
-      <q-btn v-else color="green" icon="add" stack class="q-mb-lg" label="New">
-        <q-menu>
-          <q-list>
+  <div class="drive-nav">
+    <div class="drive-nav-top">
+      <q-btn v-if="!mainStore.apiReadonly" class="drive-new-btn" no-caps unelevated icon="add" label="New">
+        <q-menu anchor="bottom left" self="top left">
+          <q-list style="min-width: 220px">
             <q-item clickable v-close-popup @click="$refs.createFile.open()">
-              <q-item-section>
-                <q-item-label>
-                  <q-icon name="note_add" size="sm" />
-                  New File
-                </q-item-label>
-              </q-item-section>
+              <q-item-section avatar><q-icon name="note_add" /></q-item-section>
+              <q-item-section>New file</q-item-section>
             </q-item>
             <q-item clickable v-close-popup @click="$refs.createFolder.open()">
-              <q-item-section>
-                <q-item-label>
-                  <q-icon name="create_new_folder" size="sm" />
-                  New Folder
-                </q-item-label>
-              </q-item-section>
+              <q-item-section avatar><q-icon name="create_new_folder" /></q-item-section>
+              <q-item-section>New folder</q-item-section>
             </q-item>
-
+            <q-separator class="q-my-xs" />
             <q-item clickable v-close-popup @click="$bus.emit('openFilesUploader')">
-              <q-item-section>
-                <q-item-label>
-                  <q-icon name="upload_file" size="sm" />
-                  Upload Files
-                </q-item-label>
-              </q-item-section>
+              <q-item-section avatar><q-icon name="upload_file" /></q-item-section>
+              <q-item-section>Upload files</q-item-section>
             </q-item>
-
             <q-item clickable v-close-popup @click="$bus.emit('openFoldersUploader')">
-              <q-item-section>
-                <q-item-label>
-                  <q-icon name="folder" size="sm" />
-                  Upload Folders
-                </q-item-label>
-              </q-item-section>
+              <q-item-section avatar><q-icon name="drive_folder_upload" /></q-item-section>
+              <q-item-section>Upload folder</q-item-section>
             </q-item>
           </q-list>
         </q-menu>
       </q-btn>
+      <div v-else class="drive-readonly">
+        <q-icon name="lock" size="16px" />
+        Read only
+      </div>
+    </div>
 
-      <q-btn class="q-mb-sm" @click="gotoFiles" color="blue" icon="folder_copy" label="Files" stack />
-      <q-btn v-if="mainStore.config && mainStore.config.emailRouting !== false" class="q-mb-sm" @click="gotoEmail" color="blue" icon="email" label="Email" stack />
+    <nav class="drive-nav-list">
+      <div class="drive-nav-item" :class="{ active: selectedApp === 'files' }" @click="gotoFiles">
+        <q-icon name="folder" size="20px" />
+        <span>Files</span>
+      </div>
+      <div class="drive-nav-item" :class="{ active: driveView === 'recent' }" @click="gotoView('recent')">
+        <q-icon name="schedule" size="20px" />
+        <span>Recent</span>
+      </div>
+      <div class="drive-nav-item" :class="{ active: driveView === 'starred' }" @click="gotoView('starred')">
+        <q-icon name="star_outline" size="20px" />
+        <span>Starred</span>
+      </div>
+      <div class="drive-nav-item" :class="{ active: driveView === 'trash' }" @click="gotoView('trash')">
+        <q-icon name="delete_outline" size="20px" />
+        <span>Trash</span>
+      </div>
+      <div class="drive-nav-item" :class="{ active: driveView === 'activity' }" @click="gotoView('activity')">
+        <q-icon name="history" size="20px" />
+        <span>Activity</span>
+      </div>
+      <div
+        v-if="mainStore.config && mainStore.config.emailRouting !== false"
+        class="drive-nav-item"
+        :class="{ active: selectedApp === 'email' }"
+        @click="gotoEmail"
+      >
+        <q-icon name="mail" size="20px" />
+        <span>Emails</span>
+      </div>
+    </nav>
 
-      <q-btn class="q-mb-sm q-mt-auto q-mb-0" @click="infoPopup=true" color="secondary" icon="question_mark"
-             label="Info"
-             stack />
+    <div class="drive-nav-section" v-if="mainStore.buckets.length > 1">
+      <div class="drive-nav-section-title">Buckets</div>
+      <div
+        v-for="bucket in mainStore.buckets"
+        :key="bucket.name"
+        class="drive-nav-item"
+        :class="{ active: bucket.name === selectedBucket }"
+        @click="changeBucket(bucket.name)"
+      >
+        <q-icon name="cloud" size="20px" />
+        <span class="ellipsis">{{ bucket.name }}</span>
+      </div>
+    </div>
+
+    <div class="drive-nav-footer">
+      <div class="drive-nav-storage">
+        <q-linear-progress
+          v-if="mainStore.quotaGb > 0"
+          :value="storagePercent"
+          rounded
+          size="6px"
+          color="primary"
+          track-color="var(--drive-border)"
+          class="q-mx-sm"
+        />
+        <div class="drive-nav-storage-text">
+          <q-icon name="cloud" size="14px" class="q-mr-xs" />
+          {{ storageUsedText }}
+        </div>
+      </div>
+      <div class="drive-nav-item" @click="infoPopup = true">
+        <q-icon name="info" size="20px" />
+        <span>Info</span>
+      </div>
+      <div class="drive-nav-version">v{{ mainStore.version }}</div>
     </div>
   </div>
 
-  <q-dialog v-model="infoPopup" persistent no-route-dismiss>
-    <q-card>
+  <q-dialog v-model="infoPopup">
+    <q-card class="drive-info-card">
       <q-card-section>
-        <div class="text-h6">🎉 Thank you for using R2-Explorer! 🚀</div>
+        <div class="text-h6">Thank you for using R2-Explorer</div>
       </q-card-section>
 
-      <q-card-section class="q-pt-none">
+      <q-card-section class="q-pt-none drive-info-body">
         You are running version <b>{{ mainStore.version }}</b><br>
         <template v-if="updateAvailable">
-          Latest version is <b>{{latestVersion}}</b>, learn how to <a href="https://r2explorer.com/getting-started/updating-your-project/" target="_blank">update your instance here</a>.<br>
+          Latest version is <b>{{ latestVersion }}</b>. Learn how to
+          <a href="https://r2explorer.com/getting-started/updating-your-project/" target="_blank">update your instance here</a>.<br>
         </template>
         <br>
         <template v-if="mainStore.auth">
@@ -73,12 +122,12 @@
           Not authenticated
         </template>
         <br><br>
-        <b>Server Configuration</b><br>
-        {{ JSON.stringify(mainStore.config, null, 2) }}
+        <b>Server configuration</b>
+        <pre class="drive-info-config">{{ JSON.stringify(mainStore.config, null, 2) }}</pre>
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn flat label="OK" color="primary" v-close-popup />
+        <q-btn flat no-caps label="OK" color="primary" v-close-popup />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -90,6 +139,7 @@
 <script>
 import CreateFile from "components/files/CreateFile.vue";
 import CreateFolder from "components/files/CreateFolder.vue";
+import { useQuasar } from "quasar";
 import { useMainStore } from "stores/main-store";
 import { defineComponent } from "vue";
 
@@ -108,10 +158,25 @@ export default defineComponent({
 		gotoFiles: function () {
 			if (this.selectedApp !== "files") this.changeApp("files");
 		},
+		recentClick: function () {
+			this.gotoView("recent");
+		},
+		gotoView: function (view) {
+			this.$router.push({
+				name: `files-${view}`,
+				params: { bucket: this.selectedBucket },
+			});
+		},
 		changeApp: function (app) {
 			this.$router.push({
 				name: `${app}-home`,
 				params: { bucket: this.selectedBucket },
+			});
+		},
+		changeBucket: function (bucket) {
+			this.$router.push({
+				name: `${this.selectedApp}-home`,
+				params: { bucket },
 			});
 		},
 		isUpdateAvailable: (currentVersion, latestVersion) => {
@@ -132,6 +197,12 @@ export default defineComponent({
 
 			return false;
 		},
+		formatBytes: (bytes) => {
+			const sizes = ["B", "KB", "MB", "GB", "TB"];
+			if (bytes === 0) return "0 B";
+			const i = Math.floor(Math.log(bytes) / Math.log(1024));
+			return `${Math.round((bytes / 1024 ** i) * 10) / 10} ${sizes[i]}`;
+		},
 	},
 	computed: {
 		selectedBucket: function () {
@@ -139,6 +210,29 @@ export default defineComponent({
 		},
 		selectedApp: function () {
 			return this.$route.name?.split("-")[0] || "files";
+		},
+		driveView: function () {
+			const name = this.$route.name || "";
+			if (name === "files-starred") return "starred";
+			if (name === "files-recent") return "recent";
+			if (name === "files-trash") return "trash";
+			if (name === "files-activity") return "activity";
+			return "files";
+		},
+		storageUsedText: function () {
+			if (!this.mainStore.storageLoaded) {
+				return "R2 Drive storage";
+			}
+			const used = this.formatBytes(this.mainStore.storageTotal);
+			if (this.mainStore.quotaGb > 0) {
+				return `Storage used: ${used} of ${this.mainStore.quotaGb} GB`;
+			}
+			return `Storage used: ${used}`;
+		},
+		storagePercent: function () {
+			const quotaBytes = this.mainStore.quotaGb * 1024 * 1024 * 1024;
+			if (!quotaBytes) return 0;
+			return Math.min(1, this.mainStore.storageTotal / quotaBytes);
 		},
 	},
 	async mounted() {
@@ -161,17 +255,115 @@ export default defineComponent({
 	},
 	setup() {
 		const mainStore = useMainStore();
+		const q = useQuasar();
 
 		return {
 			mainStore,
+			q,
 		};
 	},
 });
 </script>
 
 <style scoped>
-.q-btn {
-  max-width: 100%;
-  padding: 4px;
+.drive-nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px 0 12px;
+  gap: 4px;
+}
+
+.drive-nav-top {
+  padding: 8px 16px 16px;
+}
+
+.drive-new-btn {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  font-size: 14px;
+  font-weight: 500;
+  justify-content: flex-start;
+  box-shadow: var(--drive-shadow-button);
+}
+
+.drive-new-btn:hover {
+  background: var(--drive-hover);
+  box-shadow: 0 2px 8px rgba(60, 64, 67, 0.28);
+}
+
+.drive-readonly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--drive-danger-bg);
+  color: var(--drive-danger-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.drive-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drive-nav-section {
+  margin-top: 16px;
+}
+
+.drive-nav-section-title {
+  padding: 0 24px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--drive-text-muted);
+  text-transform: none;
+}
+
+.drive-nav-storage {
+  padding: 8px 16px 4px;
+}
+
+.drive-nav-storage-text {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px 0;
+  font-size: 11px;
+  color: var(--drive-text-muted);
+}
+
+.drive-nav-footer {
+  margin-top: auto;
+}
+
+.drive-nav-version {
+  padding: 0 24px;
+  font-size: 11px;
+  color: var(--drive-text-muted);
+}
+
+.drive-info-card {
+  width: 480px;
+  max-width: 90vw;
+}
+
+.drive-info-body {
+  font-size: 14px;
+  color: var(--drive-text-secondary);
+  line-height: 1.5;
+}
+
+.drive-info-config {
+  margin: 4px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--drive-hover);
+  font-size: 12px;
+  overflow: auto;
 }
 </style>

@@ -9,7 +9,53 @@
 
       <q-card-section v-if="row">
         <div class="text-subtitle2 q-mb-sm">File: <code>{{ row.name }}</code></div>
-        
+
+        <div class="q-mb-md">
+          <div class="text-subtitle2 q-mb-sm">People with access</div>
+          <div v-for="perm in permissions" :key="perm.username" class="flex items-center q-mb-xs">
+            <q-icon name="person" size="18px" class="q-mr-sm" />
+            <span class="col">{{ perm.username }}</span>
+            <span class="drive-perm-role">{{ perm.role || "viewer" }}</span>
+            <q-btn
+              flat round dense size="sm" icon="close"
+              :disable="savingPermission"
+              @click="removePermission(perm.username)"
+            >
+              <q-tooltip>Remove access</q-tooltip>
+            </q-btn>
+          </div>
+          <div v-if="!permissions.length" class="text-caption text-grey-7 q-mb-xs">
+            No extra users have access yet.
+          </div>
+          <div class="flex items-center q-mt-sm">
+            <q-input
+              v-model="newPermissionUser"
+              dense
+              outlined
+              placeholder="Username"
+              class="col q-mr-sm"
+              @keyup.enter="addPermission"
+            />
+            <q-select
+              v-model="newPermissionRole"
+              dense
+              outlined
+              :options="permissionRoles"
+              class="q-mr-sm drive-perm-select"
+            />
+            <q-btn
+              flat no-caps icon="person_add" label="Share"
+              :loading="savingPermission"
+              @click="addPermission"
+            />
+          </div>
+          <div v-if="permissionError" class="text-caption text-negative q-mt-xs">
+            {{ permissionError }}
+          </div>
+        </div>
+
+        <q-separator class="q-mb-md" />
+
         <q-input
           v-model.number="expiresInHours"
           type="number"
@@ -36,7 +82,7 @@
           class="q-mb-md"
         />
 
-        <div v-if="shareUrl" class="q-mt-md q-pa-md bg-grey-2 rounded-borders">
+        <div v-if="shareUrl" class="q-mt-md q-pa-md drive-tonal-surface rounded-borders">
           <div class="text-subtitle2 q-mb-sm">Share Link Created!</div>
           <div class="flex items-center">
             <q-input
@@ -164,7 +210,8 @@
 
 <script>
 import { useQuasar } from "quasar";
-import { apiHandler } from "src/appUtils";
+import { apiHandler, encode } from "src/appUtils";
+import { recordActivity } from "src/driveActivity";
 import { defineComponent } from "vue";
 
 export default defineComponent({
@@ -181,6 +228,12 @@ export default defineComponent({
 		shareUrl: "",
 		shareId: "",
 		expiresAt: null,
+		permissions: [],
+		newPermissionUser: "",
+		newPermissionRole: "viewer",
+		permissionRoles: ["viewer", "editor"],
+		savingPermission: false,
+		permissionError: "",
 		shares: [],
 		shareColumns: [
 			{
@@ -228,6 +281,62 @@ export default defineComponent({
 		openCreateShare: function (row) {
 			this.createShareModal = true;
 			this.row = row;
+			this.loadPermissions();
+		},
+		loadPermissions: async function () {
+			if (!this.row) return;
+			this.permissionError = "";
+			try {
+				const response = await apiHandler.listPermissions(
+					this.selectedBucket,
+					this.row.key,
+				);
+				this.permissions = response?.data?.permissions || [];
+			} catch (err) {
+				this.permissions = [];
+				this.permissionError =
+					err.response?.data?.message ||
+					"Failed to load permissions (admin access required)";
+			}
+		},
+		addPermission: async function () {
+			const username = this.newPermissionUser.trim();
+			if (!username || !this.row) return;
+
+			this.savingPermission = true;
+			this.permissionError = "";
+			try {
+				await apiHandler.createPermission(
+					this.selectedBucket,
+					this.row.key,
+					username,
+					this.newPermissionRole,
+				);
+				this.newPermissionUser = "";
+				await this.loadPermissions();
+			} catch (err) {
+				this.permissionError = err.response?.data?.message || "Failed to share";
+			} finally {
+				this.savingPermission = false;
+			}
+		},
+		removePermission: async function (username) {
+			if (!this.row) return;
+			this.savingPermission = true;
+			this.permissionError = "";
+			try {
+				await apiHandler.deletePermission(
+					this.selectedBucket,
+					this.row.key,
+					username,
+				);
+				await this.loadPermissions();
+			} catch (err) {
+				this.permissionError =
+					err.response?.data?.message || "Failed to remove access";
+			} finally {
+				this.savingPermission = false;
+			}
 		},
 		openManageShares: async function () {
 			this.manageSharesModal = true;
@@ -274,6 +383,22 @@ export default defineComponent({
 				this.shareUrl = response.data.shareUrl;
 				this.shareId = response.data.shareId;
 				this.expiresAt = response.data.expiresAt;
+
+				recordActivity({
+					bucket: this.selectedBucket,
+					key: this.row.key,
+					name: this.row.name,
+					action: "share",
+				});
+				// Simpan juga di server agar muncul di halaman Activity.
+				apiHandler
+					.postActivity(this.selectedBucket, {
+						key: encode(this.row.key),
+						name: this.row.name,
+						action: "share",
+					})
+					.catch(() => null);
+				this.$bus.emit("r2drive:activity");
 
 				this.q.notify({
 					type: "positive",
@@ -337,6 +462,10 @@ export default defineComponent({
 			this.shareUrl = "";
 			this.shareId = "";
 			this.expiresAt = null;
+			this.permissions = [];
+			this.newPermissionUser = "";
+			this.savingPermission = false;
+			this.permissionError = "";
 			this.row = null;
 		},
 		resetManage: function () {
@@ -359,8 +488,22 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.drive-perm-role {
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--drive-hover);
+  color: var(--drive-text-secondary);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.drive-perm-select {
+  width: 90px;
+}
+
 code {
-  background-color: #e9e9e9;
+  background-color: var(--drive-code-bg);
   padding: 0.25em;
 }
 

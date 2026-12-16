@@ -39,6 +39,26 @@ const routes = [
 				name: "files-file",
 				component: FilesFolderPage,
 			},
+			{
+				path: "/:bucket/starred",
+				name: "files-starred",
+				component: FilesFolderPage,
+			},
+			{
+				path: "/:bucket/recent",
+				name: "files-recent",
+				component: FilesFolderPage,
+			},
+			{
+				path: "/:bucket/trash",
+				name: "files-trash",
+				component: FilesFolderPage,
+			},
+			{
+				path: "/:bucket/activity",
+				name: "files-activity",
+				component: () => import("pages/activity/ActivityPage.vue"),
+			},
 
 			{
 				path: "/:bucket/email",

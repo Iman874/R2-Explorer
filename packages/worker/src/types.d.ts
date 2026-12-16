@@ -44,5 +44,6 @@ export type AppVariables = {
 	config: R2ExplorerConfig;
 	authentication_type?: string;
 	authentication_username?: string;
+	authentication_role?: "admin" | "viewer";
 } & CloudflareAccessVariables;
 export type AppContext = Context<{ Bindings: AppEnv; Variables: AppVariables }>;

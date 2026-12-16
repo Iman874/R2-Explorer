@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import FilePreview from "components/preview/FilePreview.vue";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithContext } from "../helpers";
 
 describe("FilePreview", () => {
@@ -161,6 +161,71 @@ describe("FilePreview", () => {
 		});
 
 		expect(wrapper.vm.open).toBe(false);
+	});
+
+	describe("sibling navigation", () => {
+		let wrapper: any;
+
+		beforeEach(async () => {
+			wrapper = await mountWithContext(FilePreview, {
+				initialRoute: "/my-bucket/files",
+			});
+			wrapper.vm.siblings = [
+				{ key: "a.txt", name: "a.txt" },
+				{ key: "b.txt", name: "b.txt" },
+				{ key: "c.txt", name: "c.txt" },
+			];
+		});
+
+		it("computes hasPrev/hasNext around the current index", async () => {
+			wrapper.vm.siblingIndex = 0;
+			expect(wrapper.vm.hasPrev).toBe(false);
+			expect(wrapper.vm.hasNext).toBe(true);
+
+			wrapper.vm.siblingIndex = 2;
+			expect(wrapper.vm.hasPrev).toBe(true);
+			expect(wrapper.vm.hasNext).toBe(false);
+		});
+
+		it("opens the neighbouring file", async () => {
+			wrapper.vm.siblingIndex = 1;
+			const openFile = vi.spyOn(wrapper.vm, "openFile").mockResolvedValue();
+			wrapper.vm.openSibling(1);
+			expect(openFile).toHaveBeenCalledWith(wrapper.vm.siblings[2]);
+		});
+
+		it("does nothing at the ends", () => {
+			const openFile = vi.spyOn(wrapper.vm, "openFile").mockResolvedValue();
+			wrapper.vm.siblingIndex = 0;
+			wrapper.vm.openSibling(-1);
+			wrapper.vm.siblingIndex = 2;
+			wrapper.vm.openSibling(1);
+			expect(openFile).not.toHaveBeenCalled();
+		});
+
+		it("navigates with arrow keys while the preview is open", () => {
+			const openSibling = vi
+				.spyOn(wrapper.vm, "openSibling")
+				.mockImplementation(() => {});
+			wrapper.vm.open = true;
+
+			wrapper.vm.onKeydown({ key: "ArrowRight", target: { tagName: "DIV" } });
+			wrapper.vm.onKeydown({ key: "ArrowLeft", target: { tagName: "DIV" } });
+
+			expect(openSibling).toHaveBeenNthCalledWith(1, 1);
+			expect(openSibling).toHaveBeenNthCalledWith(2, -1);
+		});
+
+		it("ignores arrow keys typed into inputs", () => {
+			const openSibling = vi
+				.spyOn(wrapper.vm, "openSibling")
+				.mockImplementation(() => {});
+			wrapper.vm.open = true;
+
+			wrapper.vm.onKeydown({ key: "ArrowRight", target: { tagName: "INPUT" } });
+
+			expect(openSibling).not.toHaveBeenCalled();
+		});
 	});
 
 	describe("csvParser", () => {

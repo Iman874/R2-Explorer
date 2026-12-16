@@ -13,16 +13,22 @@ test.describe("File browsing", () => {
 	test("shows empty state when bucket has no files", async ({ page }) => {
 		await page.goto(`/${BUCKET}/files`);
 
-		await expect(page.locator(".q-table")).toBeVisible({ timeout: 10_000 });
+		await expect(page.locator(".drive-list-head")).toBeVisible({
+			timeout: 10_000,
+		});
 	});
 
 	test("displays file table columns", async ({ page }) => {
 		await page.goto(`/${BUCKET}/files`);
-		await expect(page.locator(".q-table")).toBeVisible({ timeout: 10_000 });
+		await expect(page.locator(".drive-list-head")).toBeVisible({
+			timeout: 10_000,
+		});
 
-		await expect(page.locator("text=Name")).toBeVisible();
-		await expect(page.locator("text=Last Modified")).toBeVisible();
-		await expect(page.locator("text=Size")).toBeVisible();
+		const head = page.locator(".drive-list-head");
+		await expect(head).toContainText("Name");
+		await expect(head).toContainText("Owner");
+		await expect(head).toContainText("Last modified");
+		await expect(head).toContainText("File size");
 	});
 });
 
@@ -46,7 +52,7 @@ test.describe("Sorting", () => {
 		});
 
 		// Get all row texts in order
-		const rows = page.locator(".q-table tbody tr");
+		const rows = page.locator(".drive-row");
 		const firstRowText = await rows.first().textContent();
 
 		// Folders should sort before files
@@ -60,7 +66,7 @@ test.describe("Sorting", () => {
 		});
 
 		// Click Name header to toggle sort direction
-		await page.locator("th:has-text('Name')").click();
+		await page.locator(".drive-list-head").getByText("Name").click();
 
 		// After clicking, files should still be visible
 		await expect(page.locator("text=e2e-sort-aaa.txt")).toBeVisible();

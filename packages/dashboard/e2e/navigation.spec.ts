@@ -68,18 +68,18 @@ test.describe("Sidebar", () => {
 	test("opens info dialog", async ({ page }) => {
 		await page.goto(`/${BUCKET}/files`);
 
-		await page.getByRole("button", { name: "Info" }).click();
+		await page.locator(".drive-nav-item", { hasText: "Info" }).click();
 
 		// Info dialog should show version and config
 		await expect(
 			page.locator("text=Thank you for using R2-Explorer"),
 		).toBeVisible({ timeout: 5_000 });
-		await expect(page.locator("text=Server Configuration")).toBeVisible();
+		await expect(page.locator("text=Server configuration")).toBeVisible();
 	});
 
 	test("closes info dialog with OK", async ({ page }) => {
 		await page.goto(`/${BUCKET}/files`);
-		await page.getByRole("button", { name: "Info" }).click();
+		await page.locator(".drive-nav-item", { hasText: "Info" }).click();
 		await expect(
 			page.locator("text=Thank you for using R2-Explorer"),
 		).toBeVisible({ timeout: 5_000 });

@@ -1,0 +1,96 @@
+# Plan Design - Drive UI 0.1
+
+Status: selesai dikerjakan (lokal). Dokumen ini bukan kontrak; nomor versi dan path bisa berubah.
+
+## Latar Belakang
+
+Fork R2-Explorer (`Iman874/R2-Explorer`) sebelumnya memakai header hijau, drawer ikon 100px,
+dan tabel file gaya Quasar default. Pemilik proyek ingin dashboard yang tampilan dan fiturnya
+semirip mungkin dengan Google Drive, tetap dideploy lewat GitHub Actions ke Cloudflare
+Workers/R2 tanpa mengubah cara deploy.
+
+## Tujuan (terukur)
+
+1. Shell aplikasi mengikuti Drive: topbar putih dengan search pill, sidebar 240px berisi
+   tombol New dan navigasi pill, konten putih, mode gelap mengikuti tema Drive.
+2. Halaman file punya breadcrumb, toolbar ikon, kolom Name/Last modified/File size,
+   baris file dengan hover/selection Drive, context menu berikon, list/grid, thumbnail.
+3. Fitur Drive inti tersedia: multi-select, star, trash + restore, move/copy rekursif,
+   rename inline, clipboard, share link + izin per user, activity, settings, offline.
+4. Semua fitur lama tetap jalan: upload drag/drop, preview, metadata, delete,
+   infinite scroll, bucket switcher, email view.
+5. Verifikasi terukur: unit test worker + dashboard lulus, e2e Playwright lulus,
+   `pnpm build-dashboard` sukses, audit computed style light/dark di browser.
+
+## Scope
+
+Dikerjakan:
+- `packages/dashboard/src` (shell, halaman file, komponen, store, boot, CSS)
+- `packages/dashboard/e2e`, `packages/dashboard/tests`, `playwright.config.ts`
+- `packages/worker/src` (endpoint user, permission, activity, enforcement)
+- `packages/worker/tests` (test integrasi baru)
+- `plan/versions/0.1-drive-ui/`
+
+Tidak dikerjakan (jujur di luar scope):
+- Kuota storage dari server: R2 tidak punya kuota; kuota di app hanya angka pilihan user.
+- Cache offline otomatis untuk semua file: hanya file yang ditandai manual.
+- Branding resmi Google (logo/nama Google Drive tidak dipakai).
+- Commit/push otomatis ke remote.
+
+## Breakdown Task
+
+Rincian ada di file task:
+
+1. `task1-shell-ui.md` - shell, topbar, sidebar, login, tema.
+2. `task2-file-browsing.md` - halaman file, list/grid, thumbnail, preview, sorting.
+3. `task3-drive-operations.md` - multi-select, star, trash, move/copy, rename, clipboard, share.
+4. `task4-users-permissions-activity.md` - store user, permission per key, activity server.
+5. `task5-offline-pwa.md` - service worker, cache listing dan file, boot offline.
+6. `task6-verification.md` - unit test, e2e, build, audit CSS.
+
+## Design Teknis
+
+File terdampak utama:
+- `packages/dashboard/src/layouts/MainLayout.vue`, `components/main/Topbar.vue`, `LeftSidebar.vue`
+- `packages/dashboard/src/pages/files/FilesFolderPage.vue`, `FileContextMenu.vue`, `ShareFile.vue`
+- `packages/dashboard/src/components/files/MoveDialog.vue`, `MoveTreeNode.vue`, `FileThumb.vue`
+- `packages/dashboard/src/components/main/SettingsDialog.vue`, `pages/activity/ActivityPage.vue`
+- `packages/dashboard/src/stores/main-store.js`, `boot/theme.js`, `boot/pwa.js`
+- `packages/dashboard/src/offlineCache.js`, `driveActivity.js`, `driveState.js`, `fileTypes.js`
+- `packages/dashboard/src/css/app.scss`
+- `packages/worker/src/index.ts`, `foundation/users.ts`, `permissions.ts`, `accessControl.ts`, `activityLog.ts`
+- `packages/worker/src/modules/users/*`, `modules/buckets/listActivity.ts`, `recordActivity.ts`
+
+Endpoint baru di worker (di balik basic auth yang sudah ada):
+- `GET/POST /api/users`, `DELETE /api/users/:username`
+- `GET/POST /api/buckets/:bucket/:key/permissions`, `DELETE .../permissions/:username`
+- `GET/POST /api/buckets/:bucket/activity`
+
+Penyimpanan: user di `.r2-explorer/users.json` (SHA-256 password), izin di
+`.r2-explorer/permissions.json` (role viewer/editor per key), activity di
+`.r2-explorer/activity.json`, semuanya di bucket R2 pertama yang terdaftar.
+
+Flow data tidak berubah untuk fitur lama: pencarian lewat `$bus` (`drive:search`),
+listing lewat `apiHandler.fetchFilePage`, context menu tetap meng-emit event yang sama.
+Enforcement: middleware worker memeriksa role editor untuk operasi tulis per key.
+
+## Dampak ke Sistem
+
+- Dashboard dan worker sama-sama berubah; kontrak API lama tetap kompatibel,
+  endpoint baru hanya menambah.
+- Risiko regresi: behavior baris (klik vs dobel klik), context menu di dua tempat,
+  menu bucket, dan restart e2e. Mitigasi: 147 unit test dashboard, 106 test worker,
+  53 e2e Playwright, dan audit browser terukur.
+- Catatan lingkungan: Wrangler Local Explorer proxy crash di Node 26 saat beban e2e;
+  `playwright.config.ts` menonaktifkannya (`X_LOCAL_EXPLORER=false`) dan memakai
+  `127.0.0.1`. Backend dev manual sebaiknya dijalankan dengan env yang sama.
+- Kios/lapangan tidak terdampak: ini aplikasi web admin, bukan kios.
+
+## Definition of Done
+
+- `pnpm lint`/Biome bersih untuk file yang diubah.
+- `pnpm build-dashboard` sukses.
+- Unit test dashboard (147) dan worker (106 lulus, 7 skipped) lulus.
+- `pnpm test:e2e` lulus dalam satu run (53 passed).
+- Audit computed style light/dark di browser terdokumentasi di task6.
+- Penilaian visual akhir oleh pemilik proyek (agen tidak bisa melihat gambar).

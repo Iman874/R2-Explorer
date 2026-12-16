@@ -1,6 +1,6 @@
-import { type APIRequestContext } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 
-const BASE = "http://localhost:8787";
+const BASE = process.env.E2E_BASE_URL || "http://127.0.0.1:8787";
 const BUCKET = "MY_BUCKET";
 
 /** Base64-encode a key the same way the dashboard does. */
@@ -135,14 +135,14 @@ export async function seedEmail(
 }
 
 /**
- * Clean up all objects with a given prefix.
+ * Clean up all objects with a given prefix (rekursif).
  */
 export async function cleanupPrefix(
 	request: APIRequestContext,
 	prefix: string,
 ) {
 	const resp = await request.get(
-		`${BASE}/api/buckets/${BUCKET}?prefix=${encodeKey(prefix)}&delimiter=/`,
+		`${BASE}/api/buckets/${BUCKET}?prefix=${encodeKey(prefix)}&delimiter=`,
 	);
 	if (resp.ok()) {
 		const data = await resp.json();

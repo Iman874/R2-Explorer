@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import Topbar from "components/main/Topbar.vue";
 import { useMainStore } from "stores/main-store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithContext } from "../helpers";
 
 describe("Topbar", () => {
@@ -13,7 +13,7 @@ describe("Topbar", () => {
 			initialRoute: "/my-bucket/files",
 		});
 
-		expect(wrapper.text()).toContain("R2-Explorer");
+		expect(wrapper.text()).toContain("Drive");
 	});
 
 	it("hides BucketPicker when only 1 bucket", async () => {
@@ -50,5 +50,62 @@ describe("Topbar", () => {
 		await btns[0].trigger("click");
 
 		expect(wrapper.emitted("toggle")).toBeTruthy();
+	});
+
+	it("shows the offline chip while the browser is offline", async () => {
+		const wrapper = await mountWithContext(Topbar, {
+			initialRoute: "/my-bucket/files",
+		});
+
+		Object.defineProperty(navigator, "onLine", {
+			get: () => false,
+			configurable: true,
+		});
+		window.dispatchEvent(new Event("offline"));
+		await wrapper.vm.$nextTick();
+		expect(wrapper.text()).toContain("Offline");
+
+		Object.defineProperty(navigator, "onLine", {
+			get: () => true,
+			configurable: true,
+		});
+		window.dispatchEvent(new Event("online"));
+		await wrapper.vm.$nextTick();
+		expect(wrapper.text()).not.toContain("Offline");
+	});
+
+	it("remembers searches and reuses them as suggestions", async () => {
+		localStorage.clear();
+		const wrapper = await mountWithContext(Topbar, {
+			initialRoute: "/my-bucket/files",
+		});
+
+		wrapper.vm.query = "alpha";
+		wrapper.vm.emitSearch();
+
+		expect(JSON.parse(localStorage.getItem("r2drive:recent-searches"))).toEqual(
+			["alpha"],
+		);
+		expect(wrapper.vm.$bus.emit).toHaveBeenCalledWith("drive:search", "alpha");
+
+		wrapper.vm.query = "";
+		wrapper.vm.applySuggestion("alpha");
+		expect(wrapper.vm.query).toBe("alpha");
+	});
+
+	it("deduplicates recent searches", async () => {
+		localStorage.clear();
+		const wrapper = await mountWithContext(Topbar, {
+			initialRoute: "/my-bucket/files",
+		});
+
+		wrapper.vm.query = "alpha";
+		wrapper.vm.emitSearch();
+		wrapper.vm.query = "beta";
+		wrapper.vm.emitSearch();
+		wrapper.vm.query = "alpha";
+		wrapper.vm.emitSearch();
+
+		expect(wrapper.vm.recentSearches).toEqual(["alpha", "beta"]);
 	});
 });

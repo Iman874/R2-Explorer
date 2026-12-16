@@ -1,13 +1,250 @@
-// app global css in SCSS form
-.bg-green {
-  background-color: #4CAE4F;
+// Token dan style global bergaya Google Drive (Material 3, tema terang).
+
+:root {
+  --drive-accent: #0b57d0;
+  --drive-accent-weak: #c2e7ff;
+  --drive-accent-soft: #d3e3fd;
+  --drive-text: #1f1f1f;
+  --drive-text-secondary: #444746;
+  --drive-text-muted: #5f6368;
+  --drive-surface: #ffffff;
+  --drive-surface-nav: #f8fafd;
+  --drive-hover: #f0f4f9;
+  --drive-search: #f1f3f4;
+  --drive-border: #e1e5ea;
+  --drive-danger: #d93025;
+  --drive-radius-card: 16px;
+  --drive-radius-pill: 999px;
+  --drive-font: Roboto, Arial, Helvetica, sans-serif;
+  --drive-shadow-menu: 0 4px 16px rgba(60, 64, 67, 0.18);
+  --drive-shadow-button: 0 1px 3px rgba(60, 64, 67, 0.24);
+  --drive-grid-thumb: #f0f4f9;
+  --drive-grid-thumb-hover: #e8eaed;
+  --drive-scroll-thumb: #dadce0;
+  --drive-scroll-thumb-hover: #bdc1c6;
+  --drive-kebab-bg: #ffffff;
+  --drive-on-accent-weak: #001d35;
+  --drive-avatar-text: #041e49;
+  --drive-accent-fill: #0b57d0;
+  --drive-on-accent-fill: #ffffff;
+  --drive-danger-bg: #fce8e6;
+  --drive-danger-text: #a50e0e;
+  --drive-warning-bg: #feefc3;
+  --drive-warning-text: #7a5900;
+  --drive-code-bg: #e9e9e9;
 }
 
-$xs-breakpoint: 718px;
-$sm-breakpoint: 1024px;
-$md-breakpoint: 1439px;
-$lg-breakpoint: 1920px;
+// Dark mode (diaktifkan lewat atribut data-theme="dark" pada <html>).
+[data-theme="dark"] {
+  --drive-accent: #8ab4f8;
+  --drive-accent-weak: #0b57d0;
+  --drive-accent-soft: #113a68;
+  --drive-text: #e8eaed;
+  --drive-text-secondary: #c4c7c5;
+  --drive-text-muted: #9aa0a6;
+  --drive-surface: #131314;
+  --drive-surface-nav: #171717;
+  --drive-hover: #252525;
+  --drive-search: #1e1f20;
+  --drive-border: #28292a;
+  --drive-danger: #f28b82;
+  --drive-shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --drive-shadow-button: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --drive-grid-thumb: #1e1f20;
+  --drive-grid-thumb-hover: #2a2b2c;
+  --drive-scroll-thumb: #4b4c4d;
+  --drive-scroll-thumb-hover: #5f6061;
+  --drive-kebab-bg: #2a2b2c;
+  --drive-on-accent-weak: #ffffff;
+  --drive-avatar-text: #ffffff;
+  --drive-accent-fill: #8ab4f8;
+  --drive-on-accent-fill: #062e6f;
+  --drive-danger-bg: #8c1d18;
+  --drive-danger-text: #f2b8b5;
+  --drive-warning-bg: #4a3200;
+  --drive-warning-text: #fdd663;
+  --drive-code-bg: #2a2b2c;
+}
 
+// Aksen-kuat tetap dipakai di latar accent-weak; pada dark mode teks accent-weak
+// (seperti item aktif) perlu warna terang.
+[data-theme="dark"] {
+  .drive-nav-item.active,
+  .drive-toolbar-selection,
+  .drive-grid-card-selected .drive-grid-thumb,
+  .drive-move-selected,
+  .drive-menu-active {
+    color: var(--drive-on-accent-weak);
+  }
+
+  .drive-nav-item.active .q-icon {
+    color: var(--drive-on-accent-weak);
+  }
+
+  code {
+    background: var(--drive-code-bg);
+    color: var(--drive-text);
+  }
+}
+
+html,
+body,
+#q-app {
+  height: 100%;
+}
+
+body {
+  font-family: var(--drive-font);
+  color: var(--drive-text);
+  background: var(--drive-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--drive-accent);
+}
+
+// ---------------------------------------------------------------------------
+// Quasar overrides
+// ---------------------------------------------------------------------------
+
+.q-btn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--drive-font);
+}
+
+.q-item {
+  font-family: var(--drive-font);
+  color: var(--drive-text);
+}
+
+.q-menu {
+  border-radius: 8px;
+  padding: 8px 0;
+  box-shadow: var(--drive-shadow-menu);
+}
+
+.q-menu .q-item {
+  min-height: 36px;
+  padding: 6px 16px;
+  font-size: 14px;
+}
+
+.q-dialog .q-card {
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(60, 64, 67, 0.22);
+}
+
+.q-field--outlined .q-field__control {
+  border-radius: 4px;
+}
+
+.q-field--filled .q-field__control {
+  border-radius: 4px 4px 0 0;
+}
+
+.q-notification {
+  border-radius: 8px;
+  font-family: var(--drive-font);
+}
+
+.q-breadcrumbs__el {
+  color: var(--drive-text);
+}
+
+// Tombol ikon tanpa latar, gaya Drive.
+.drive-icon-btn {
+  color: var(--drive-text-secondary);
+  border-radius: var(--drive-radius-pill);
+
+  &:hover {
+    background: var(--drive-hover);
+  }
+}
+
+// Item navigasi berbentuk pill.
+.drive-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 16px;
+  margin: 0 8px;
+  border-radius: var(--drive-radius-pill);
+  color: var(--drive-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease;
+
+  .q-icon {
+    color: var(--drive-text-secondary);
+  }
+
+  &:hover {
+    background: var(--drive-hover);
+  }
+
+  &.active {
+    background: var(--drive-accent-weak);
+    color: var(--drive-on-accent-weak);
+    font-weight: 600;
+
+    .q-icon {
+      color: var(--drive-on-accent-weak);
+    }
+  }
+}
+
+// Permukaan tonal yang ikut tema (pengganti kelas warna Quasar tetap).
+.drive-tonal-surface {
+  background: var(--drive-hover);
+  color: var(--drive-text);
+}
+
+// Quasar meneruskan class drawer ke lapisan kontennya, bukan ke <aside>.
+.drive-drawer {
+  background: var(--drive-surface-nav);
+}
+
+.drive-warning-surface {
+  background: var(--drive-warning-bg);
+  color: var(--drive-warning-text);
+}
+
+// Scrollbar tipis ala Drive.
+.drive-scroll::-webkit-scrollbar,
+.drive-scroll-area ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.drive-scroll::-webkit-scrollbar-thumb,
+.drive-scroll-area ::-webkit-scrollbar-thumb {
+  background: var(--drive-scroll-thumb);
+  border: 3px solid var(--drive-surface);
+  border-radius: 8px;
+}
+
+.drive-scroll::-webkit-scrollbar-thumb:hover,
+.drive-scroll-area ::-webkit-scrollbar-thumb:hover {
+  background: var(--drive-scroll-thumb-hover);
+}
+
+// Utilitas teks.
+.drive-text-secondary {
+  color: var(--drive-text-secondary);
+}
+
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// Kontainer halaman umum.
 .container,
 .container-sm,
 .container-md,
@@ -17,6 +254,11 @@ $lg-breakpoint: 1920px;
   margin-right: auto;
   margin-left: auto;
 }
+
+$xs-breakpoint: 718px;
+$sm-breakpoint: 1024px;
+$md-breakpoint: 1439px;
+$lg-breakpoint: 1920px;
 
 @media (min-width: $xs-breakpoint) {
   .container,

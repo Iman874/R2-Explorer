@@ -1,23 +1,15 @@
 <template>
   <q-layout view="hHh LpR lFr">
 
-    <q-header reveal class="bg-green text-white">
-      <q-toolbar>
-
-        <top-bar @toggle="toggleLeftDrawer"/>
-
-      </q-toolbar>
+    <q-header class="drive-header">
+      <top-bar @toggle="toggleLeftDrawer"/>
     </q-header>
 
-    <q-drawer :width="100" show-if-above v-model="leftDrawerOpen" side="left" bordered>
+    <q-drawer :width="240" show-if-above v-model="leftDrawerOpen" side="left" class="drive-drawer">
       <left-sidebar/>
     </q-drawer>
 
-<!--    <q-drawer show-if-above v-model="rightDrawerOpen" side="right" bordered>-->
-<!--      <right-sidebar @updateDrawer="updateRightDrawer" />-->
-<!--    </q-drawer>-->
-
-    <q-page-container>
+    <q-page-container class="drive-page-container">
       <router-view />
     </q-page-container>
 
@@ -26,31 +18,53 @@
 
 <script>
 import LeftSidebar from "components/main/LeftSidebar.vue";
-import RightSidebar from "components/main/RightSidebar.vue";
 import TopBar from "components/main/Topbar.vue";
-import { ref } from "vue";
+import { useQuasar } from "quasar";
+import { ref, watch } from "vue";
+import { useRoute } from "vue-router";
 
 export default {
 	name: "MainLayout",
-	components: { TopBar, RightSidebar, LeftSidebar },
+	components: { TopBar, LeftSidebar },
 	setup() {
 		const leftDrawerOpen = ref(false);
-		const rightDrawerOpen = ref(false);
+		const q = useQuasar();
+		const route = useRoute();
+
+		// Di layar kecil drawer menutupi konten, jadi tutup setelah pindah halaman.
+		watch(
+			() => route.fullPath,
+			() => {
+				if (q.screen?.lt?.md) {
+					leftDrawerOpen.value = false;
+				}
+			},
+		);
 
 		return {
 			leftDrawerOpen,
 			toggleLeftDrawer() {
 				leftDrawerOpen.value = !leftDrawerOpen.value;
 			},
-
-			rightDrawerOpen,
-			updateRightDrawer(state) {
-				rightDrawerOpen.value = state;
-			},
 		};
-	},
-	mounted() {
-		this.updateRightDrawer(false);
 	},
 };
 </script>
+
+<style scoped>
+.drive-header {
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: none;
+  border-bottom: 1px solid var(--drive-border);
+}
+
+.drive-drawer {
+  background: var(--drive-surface-nav);
+  border-right: 0;
+}
+
+.drive-page-container {
+  background: var(--drive-surface);
+}
+</style>

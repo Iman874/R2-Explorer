@@ -1,6 +1,7 @@
 import { OpenAPIRoute } from "chanfana";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { hasReadAccess, loadPermissions } from "../../foundation/permissions";
 import type { AppContext } from "../../types";
 
 export class ListObjects extends OpenAPIRoute {
@@ -39,7 +40,7 @@ export class ListObjects extends OpenAPIRoute {
 			});
 		}
 
-		return await bucket.list({
+		const listed = await bucket.list({
 			limit: data.query.limit,
 			prefix: data.query.prefix
 				? decodeURIComponent(escape(atob(data.query.prefix)))
@@ -50,5 +51,22 @@ export class ListObjects extends OpenAPIRoute {
 			// @ts-ignore
 			include: data.query.include,
 		});
+
+		if (c.get("authentication_role") !== "viewer") {
+			return listed;
+		}
+
+		// Viewer hanya melihat objek/folder yang dibagikan kepadanya.
+		const username = c.get("authentication_username") || "";
+		const entries = await loadPermissions(c.env);
+		return {
+			...listed,
+			objects: listed.objects.filter((obj) =>
+				hasReadAccess(entries, bucketName, obj.key, username),
+			),
+			delimitedPrefixes: listed.delimitedPrefixes.filter((prefix) =>
+				hasReadAccess(entries, bucketName, prefix, username),
+			),
+		};
 	}
 }

@@ -20,8 +20,8 @@ test.describe("Search", () => {
 			timeout: 10_000,
 		});
 
-		// Type search prefix
-		const searchInput = page.locator('input[placeholder="Search by prefix..."]');
+		// Type search query
+		const searchInput = page.locator('input[placeholder="Search in Drive"]');
 		await searchInput.fill("e2e-search-b");
 		await searchInput.press("Enter");
 
@@ -44,7 +44,7 @@ test.describe("Search", () => {
 		});
 
 		// Search for beta
-		const searchInput = page.locator('input[placeholder="Search by prefix..."]');
+		const searchInput = page.locator('input[placeholder="Search in Drive"]');
 		await searchInput.fill("e2e-search-b");
 		await searchInput.press("Enter");
 		await expect(page.locator("text=e2e-search-beta.txt")).toBeVisible({

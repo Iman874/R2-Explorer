@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import BucketPicker from "components/main/BucketPicker.vue";
 import { useMainStore } from "stores/main-store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithContext } from "../helpers";
 
 describe("BucketPicker", () => {
@@ -41,14 +41,14 @@ describe("BucketPicker", () => {
 		});
 	});
 
-	it("renders the bucket select stub", async () => {
+	it("renders the bucket picker button", async () => {
 		const wrapper = await mountWithContext(BucketPicker, {
 			initialRoute: "/my-bucket/files",
 		});
 		const store = useMainStore();
 		store.buckets = [{ name: "bucket-a" }, { name: "bucket-b" }] as any;
 
-		// QSelect stub should exist in the rendered output
-		expect(wrapper.findComponent({ name: "QSelect" }).exists()).toBe(true);
+		// Picker berbentuk tombol + menu, bukan select.
+		expect(wrapper.findComponent({ name: "QBtn" }).exists()).toBe(true);
 	});
 });

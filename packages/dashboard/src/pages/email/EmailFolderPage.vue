@@ -33,15 +33,16 @@
           </template>
 
           <template v-slot:header>
-            <tr class="q-mb-md">
+            <tr class="drive-email-head-row">
               <th class="text-left">
-                <q-btn color="green" icon="refresh" :loading="loading" @click="fetchFiles">
-                  <template v-slot:loading>
-                    <q-spinner
-                      color="white"
-                    />
-                  </template>
-                </q-btn>
+                <div class="drive-email-header">
+                  <span class="drive-email-title">Inbox</span>
+                  <q-btn flat round dense class="drive-icon-btn" icon="refresh" :loading="loading" @click="fetchFiles">
+                    <template v-slot:loading>
+                      <q-spinner color="primary" size="18px" />
+                    </template>
+                  </q-btn>
+                </div>
               </th>
             </tr>
           </template>
@@ -328,13 +329,27 @@ export default defineComponent({
 </script>
 
 <style>
+.drive-email-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 0;
+}
+
+.drive-email-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--drive-text);
+}
+
 .email-read {
-  background-color: #f3f7f9;
-  color: grey;
+  background-color: var(--drive-surface);
+  color: var(--drive-text-secondary);
 }
 
 .email-unread {
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--drive-text);
 }
 
 .email-sender {
@@ -343,33 +358,35 @@ export default defineComponent({
   white-space: nowrap;
   flex-shrink: 0;
   text-overflow: ellipsis;
+}
 
-  .mobile-subject {
-    display: none;
-  }
+.email-sender .mobile-subject {
+  display: none;
+}
 
-  @media (max-width: 992px) {
+@media (max-width: 992px) {
+  .email-sender {
     width: 100%;
     height: auto !important;
+  }
 
-    .mobile-subject {
-      display: block;
-    }
+  .email-sender .mobile-subject {
+    display: block;
+  }
 
-    .mobile-title {
-      font-size: 18px;
-    }
+  .email-sender .mobile-title {
+    font-size: 18px;
+  }
 
-    .mobile-last-modified {
-      margin-right: 0;
-      margin-left: auto;
-      align-self: end;
-    }
+  .email-sender .mobile-last-modified {
+    margin-right: 0;
+    margin-left: auto;
+    align-self: end;
+  }
 
-    .email-subject {
-      font-size: 14px;
-      max-width: 100%;
-    }
+  .email-sender .email-subject {
+    font-size: 14px;
+    max-width: 100%;
   }
 }
 
@@ -385,23 +402,21 @@ export default defineComponent({
   display: block;
 }
 
-.email-list thead {
-  th {
-    border: 0;
+.email-list thead th {
+  border: 0;
+}
 
-     &:hover {
-       border: 0;
-     }
-  }
+.email-list thead th:hover {
+  border: 0;
 }
 
 .email-list td {
   vertical-align: middle !important;
+}
 
-  @media (max-width: 992px) {
-    &:not(.email-sender) {
-      display: none;
-    }
+@media (max-width: 992px) {
+  .email-list td:not(.email-sender) {
+    display: none;
   }
 }
 
@@ -409,12 +424,12 @@ export default defineComponent({
   display: flex;
   width: 100%;
   justify-content: center;
+  border-bottom: 1px solid var(--drive-border);
+  height: 56px;
+}
 
-//width: 100%; //display: block;
-
-  &:hover {
-    box-shadow: 0 2px 2px -2px gray;
-    z-index: 10
-  }
+.email-list tbody tr:hover {
+  background: var(--drive-hover);
+  z-index: 10;
 }
 </style>

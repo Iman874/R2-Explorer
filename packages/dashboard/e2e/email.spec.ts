@@ -127,13 +127,13 @@ test.describe("Email", () => {
 		).toBeVisible({ timeout: 15_000 });
 
 		// Click Files button in sidebar
-		await page.getByRole("button", { name: "Files" }).click();
+		await page.locator(".drive-nav-item", { hasText: "Files" }).click();
 
 		// Should be on the files page
-		await expect(page.locator(".q-table")).toBeVisible({ timeout: 10_000 });
+		await expect(page.locator(".drive-list-head")).toBeVisible({ timeout: 10_000 });
 
 		// Click Email button to go back
-		await page.getByRole("button", { name: "Email" }).click();
+		await page.locator(".drive-nav-item", { hasText: "Emails" }).click();
 
 		// Should be back on email page
 		await expect(

@@ -9,11 +9,11 @@ test.describe("File operations", () => {
 
 		test("creates a folder via the New menu", async ({ page }) => {
 			await page.goto(`/${BUCKET}/files`);
-			await expect(page.locator(".q-table")).toBeVisible({ timeout: 10_000 });
+			await expect(page.locator(".drive-list-head")).toBeVisible({ timeout: 10_000 });
 
 			// Open the New menu in sidebar
 			await page.getByRole("button", { name: "New" }).click();
-			await page.getByText("New Folder").click();
+			await page.getByText("New folder").click();
 
 			// Fill in folder name — input is inside the dialog
 			await page.locator(".q-dialog input").fill("e2e-new-folder");
@@ -33,10 +33,10 @@ test.describe("File operations", () => {
 
 		test("creates a file via the New menu", async ({ page }) => {
 			await page.goto(`/${BUCKET}/files`);
-			await expect(page.locator(".q-table")).toBeVisible({ timeout: 10_000 });
+			await expect(page.locator(".drive-list-head")).toBeVisible({ timeout: 10_000 });
 
 			await page.getByRole("button", { name: "New" }).click();
-			await page.getByText("New File").click();
+			await page.getByText("New file").click();
 
 			await page.locator(".q-dialog input").fill("e2e-new-file.txt");
 			await page.getByRole("button", { name: "Create" }).click();
@@ -61,17 +61,11 @@ test.describe("File operations", () => {
 
 			// Right-click to open context menu
 			await page.locator("text=e2e-delete-me.txt").click({ button: "right" });
-			await page.locator(".q-menu").getByText("Delete").click();
+			await page.locator(".q-menu:visible").getByText("Move to Trash").click();
 
-			// Confirm deletion in dialog
-			await page.locator(".q-dialog").getByRole("button", { name: "Delete" }).click();
-
-			// Wait for dialog to close
-			await expect(page.locator(".q-dialog")).not.toBeVisible({ timeout: 5_000 });
-
-			// File should disappear from the table
+			// File should disappear from the table (move to trash tanpa dialog konfirmasi)
 			await expect(
-				page.locator(".q-table").locator("text=e2e-delete-me.txt"),
+				page.locator(".drive-list-head").locator("text=e2e-delete-me.txt"),
 			).not.toBeVisible({ timeout: 5_000 });
 		});
 	});
@@ -126,7 +120,7 @@ test.describe("File operations", () => {
 			});
 
 			await page.locator("text=e2e-copy-source.txt").click({ button: "right" });
-			await page.locator(".q-menu").getByText("Duplicate").click();
+			await page.locator(".q-menu:visible").getByText("Duplicate").click();
 
 			// Copy should appear in listing, original should still be there
 			await expect(page.locator("text=e2e-copy-source (copy).txt")).toBeVisible({
@@ -148,15 +142,11 @@ test.describe("File operations", () => {
 			});
 
 			await page.locator("text=e2e-delete-folder/").click({ button: "right" });
-			await page.locator(".q-menu").getByText("Delete").click();
-			await page.locator(".q-dialog").getByRole("button", { name: "Delete" }).click();
-
-			// Wait for dialog to close
-			await expect(page.locator(".q-dialog")).not.toBeVisible({ timeout: 5_000 });
+			await page.locator(".q-menu:visible").getByText("Move to Trash").click();
 
 			// Folder should disappear from the table
 			await expect(
-				page.locator(".q-table").locator("text=e2e-delete-folder/"),
+				page.locator(".drive-list-head").locator("text=e2e-delete-folder/"),
 			).not.toBeVisible({ timeout: 5_000 });
 		});
 	});

@@ -11,7 +11,7 @@ export default defineConfig({
 	workers: 1,
 	reporter: "list",
 	use: {
-		baseURL: "http://localhost:8787",
+		baseURL: "http://127.0.0.1:8787",
 		screenshot: "only-on-failure",
 		trace: "on-first-retry",
 	},
@@ -24,9 +24,12 @@ export default defineConfig({
 	webServer: {
 		command:
 			"npx wrangler dev --port 8787 -c packages/worker/dev/wrangler-e2e.toml",
-		url: "http://localhost:8787",
+		url: "http://127.0.0.1:8787",
 		cwd: rootDir,
 		reuseExistingServer: false,
 		timeout: 30_000,
+		// Local Explorer wrangler crash di Node 26 saat beban e2e
+		// (ProxyController "Network connection lost."). Nonaktifkan saat tes.
+		env: { X_LOCAL_EXPLORER: "false" },
 	},
 });

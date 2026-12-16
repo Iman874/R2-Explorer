@@ -52,7 +52,7 @@ export const useAuthStore = defineStore("auth", {
 				return false;
 			}
 
-			return false;
+			return true;
 		},
 		async LogOut(router) {
 			localStorage.removeItem(SESSION_KEY);

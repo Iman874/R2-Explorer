@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { setActivePinia, createPinia } from "pinia";
-import { useMainStore } from "stores/main-store";
 import { api } from "boot/axios";
+import { createPinia, setActivePinia } from "pinia";
+import { useMainStore } from "stores/main-store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockServerConfig } from "../helpers";
 
 describe("main-store", () => {
@@ -11,6 +11,7 @@ describe("main-store", () => {
 		setActivePinia(createPinia());
 		store = useMainStore();
 		vi.clearAllMocks();
+		localStorage.clear();
 	});
 
 	it("has correct initial state", () => {
@@ -146,6 +147,50 @@ describe("main-store", () => {
 			await store.loadServerConfigs(mockRouter as any, {} as any);
 
 			expect(mockRouter.replace).toHaveBeenCalledWith("/other-bucket/files");
+		});
+
+		it("falls back to the last cached config when the network is offline", async () => {
+			const serverConfig = mockServerConfig();
+			localStorage.setItem("r2drive:last-config", JSON.stringify(serverConfig));
+			vi.mocked(api.get).mockRejectedValue(new TypeError("Failed to fetch"));
+
+			const mockRouter = {
+				push: vi.fn(),
+				replace: vi.fn(),
+				currentRoute: { value: { fullPath: "/my-bucket/files" } },
+			};
+
+			const result = await store.loadServerConfigs(
+				mockRouter as any,
+				{ notify: vi.fn() },
+				true,
+			);
+
+			expect(result).toBe(true);
+			expect(store.buckets).toEqual(serverConfig.buckets);
+			expect(store.version).toBe("1.0.0");
+			expect(mockRouter.push).not.toHaveBeenCalledWith(
+				expect.objectContaining({ name: "login" }),
+			);
+		});
+
+		it("caches the config after a successful load", async () => {
+			vi.mocked(api.get).mockResolvedValue({ data: mockServerConfig() });
+			const mockRouter = {
+				push: vi.fn(),
+				replace: vi.fn(),
+				currentRoute: { value: { fullPath: "/x/files" } },
+			};
+			Object.defineProperty(window, "location", {
+				value: { href: "http://localhost/x/files", origin: "http://localhost" },
+				writable: true,
+			});
+
+			await store.loadServerConfigs(mockRouter as any, {} as any);
+
+			expect(localStorage.getItem("r2drive:last-config")).toContain(
+				"my-bucket",
+			);
 		});
 	});
 });

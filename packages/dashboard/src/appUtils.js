@@ -407,4 +407,33 @@ export const apiHandler = {
 	deleteShareLink: (bucket, shareId) => {
 		return api.delete(`/buckets/${bucket}/share/${shareId}`);
 	},
+	listUsers: () => {
+		return api.get("/users");
+	},
+	createUser: (user) => {
+		return api.post("/users", user);
+	},
+	deleteUser: (username) => {
+		return api.delete(`/users/${encodeURIComponent(username)}`);
+	},
+	listPermissions: (bucket, key) => {
+		return api.get(`/buckets/${bucket}/${encode(key)}/permissions`);
+	},
+	createPermission: (bucket, key, username, role = "viewer") => {
+		return api.post(`/buckets/${bucket}/${encode(key)}/permissions`, {
+			username,
+			role,
+		});
+	},
+	deletePermission: (bucket, key, username) => {
+		return api.delete(
+			`/buckets/${bucket}/${encode(key)}/permissions/${encodeURIComponent(username)}`,
+		);
+	},
+	listActivity: (bucket) => {
+		return api.get(`/buckets/${bucket}/activity`);
+	},
+	postActivity: (bucket, entry) => {
+		return api.post(`/buckets/${bucket}/activity`, entry);
+	},
 };

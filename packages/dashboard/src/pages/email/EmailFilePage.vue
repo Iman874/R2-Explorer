@@ -2,7 +2,7 @@
   <template v-if="this.file">
   <div>
     <q-card>
-      <q-card-section class="bg-grey-2 text-black" vertical>
+      <q-card-section class="drive-tonal-surface" vertical>
           <q-btn-group unelevated>
             <q-btn push icon="arrow_back" :to="{ name: `email-folder`, params: { bucket: $route.params.bucket, folder: $route.params.folder }}">
               <q-tooltip>Back</q-tooltip>

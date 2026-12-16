@@ -6,7 +6,34 @@
     @hide="close"
   >
     <q-card class="flex column">
-      <q-card-section class="row items-center q-p-sm bg-grey-3" style="font-size: 20px">
+      <q-card-section class="row items-center q-p-sm drive-tonal-surface" style="font-size: 20px">
+
+        <template v-if="siblings.length > 1">
+          <q-btn
+            icon="chevron_left"
+            size="md"
+            round
+            dense
+            flat
+            class="q-mr-xs"
+            :disable="!hasPrev"
+            @click="openSibling(-1)"
+          >
+            <q-tooltip>Previous file</q-tooltip>
+          </q-btn>
+          <q-btn
+            icon="chevron_right"
+            size="md"
+            round
+            dense
+            flat
+            class="q-mr-sm"
+            :disable="!hasNext"
+            @click="openSibling(1)"
+          >
+            <q-tooltip>Next file</q-tooltip>
+          </q-btn>
+        </template>
 
         <div>{{ filename }}</div>
 
@@ -40,7 +67,7 @@
         <template v-else>
           <template v-if="editMode">
             <div class="flex column" style="height: 100%">
-              <q-card class="bg-orange-2" flat square>
+              <q-card class="drive-warning-surface" flat square>
                 <q-card-section>
                   File editing is still in tests!
                 </q-card-section>
@@ -112,7 +139,7 @@
 
           <template v-else-if="fileData">
             <div class="flex column" style="height: 100%; flex-wrap: nowrap; max-width: 100%; line-break: anywhere;">
-              <q-card class="bg-orange-2" flat square>
+              <q-card class="drive-warning-surface" flat square>
                 <q-card-section>
                   This in a unknown file type, opening as text.
                 </q-card-section>
@@ -139,6 +166,7 @@ import {
 	bytesToMegabytes,
 	decode,
 } from "src/appUtils";
+import { getCachedFile } from "src/offlineCache";
 import { parseMarkdown } from "src/parsers/markdown";
 
 export default {
@@ -150,6 +178,10 @@ export default {
 	data: () => ({
 		open: false,
 		editMode: false,
+
+		// Daftar file pada folder yang sama, untuk navigasi next/prev.
+		siblings: [],
+		siblingIndex: -1,
 
 		downloadProgress: 0,
 		abortControl: undefined,
@@ -233,7 +265,11 @@ export default {
 				downloadType: "text",
 			};
 		},
-		async openFile(file) {
+		async openFile(file, siblings = null) {
+			if (siblings?.length) {
+				this.siblings = siblings;
+				this.siblingIndex = siblings.findIndex((s) => s.key === file.key);
+			}
 			if (bytesToMegabytes(file.size) > 200) {
 				this.q.notify({
 					message: "File is too big to preview.",
@@ -272,15 +308,46 @@ export default {
 			if (previewConfig) {
 				this.type = previewConfig.type;
 
-				const response = await apiHandler.downloadFile(
-					this.$route.params.bucket,
-					file.key,
-					previewConfig,
-					(progressEvent) => {
-						this.downloadProgress = progressEvent.loaded / progressEvent.total;
-					},
-					this.abortControl,
-				);
+				let response;
+				try {
+					response = await apiHandler.downloadFile(
+						this.$route.params.bucket,
+						file.key,
+						previewConfig,
+						(progressEvent) => {
+							this.downloadProgress =
+								progressEvent.loaded / progressEvent.total;
+						},
+						this.abortControl,
+					);
+				} catch (err) {
+					// Offline: coba isi file yang sudah disimpan untuk offline.
+					const cached = await getCachedFile(
+						this.$route.params.bucket,
+						file.key,
+					);
+					if (!cached) throw err;
+
+					const textTypes = new Set([
+						"text",
+						"json",
+						"html",
+						"markdown",
+						"csv",
+						"email",
+						"unknown",
+					]);
+					response = {
+						data: textTypes.has(this.type)
+							? new TextDecoder().decode(cached)
+							: cached,
+					};
+					this.q.notify({
+						message: "Loaded from offline cache",
+						timeout: 2500,
+						color: "info",
+					});
+				}
 
 				let data;
 				if (previewConfig.downloadType === "objectUrl") {
@@ -293,6 +360,27 @@ export default {
 				}
 
 				this.fileData = data;
+			}
+		},
+		openSibling(delta) {
+			const next = this.siblings[this.siblingIndex + delta];
+			if (!next) return;
+			// openFile memperbarui siblingIndex setelah memuat file baru.
+			this.openFile(next);
+		},
+		onKeydown(evt) {
+			if (!this.open) return;
+			const tag = (evt.target?.tagName || "").toLowerCase();
+			if (
+				["input", "textarea", "select"].includes(tag) ||
+				evt.target?.isContentEditable
+			) {
+				return;
+			}
+			if (evt.key === "ArrowRight") {
+				this.openSibling(1);
+			} else if (evt.key === "ArrowLeft") {
+				this.openSibling(-1);
 			}
 		},
 		close() {
@@ -434,7 +522,21 @@ export default {
 			this.openFile(this.file);
 		},
 	},
+	mounted() {
+		document.addEventListener("keydown", this.onKeydown);
+	},
+	beforeUnmount() {
+		document.removeEventListener("keydown", this.onKeydown);
+	},
 	computed: {
+		hasPrev: function () {
+			return this.siblingIndex > 0;
+		},
+		hasNext: function () {
+			return (
+				this.siblingIndex >= 0 && this.siblingIndex < this.siblings.length - 1
+			);
+		},
 		selectedBucket: function () {
 			return this.$route.params.bucket;
 		},

@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import FileContextMenu from "pages/files/FileContextMenu.vue";
 import { useMainStore } from "stores/main-store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithContext } from "../helpers";
 
 const fileProp = {
@@ -40,7 +40,7 @@ describe("FileContextMenu", () => {
 		expect(text).toContain("Download");
 		expect(text).toContain("Rename");
 		expect(text).toContain("Update Metadata");
-		expect(text).toContain("Delete");
+		expect(text).toContain("Move to Trash");
 		expect(text).toContain("Create Share Link");
 	});
 
@@ -52,8 +52,8 @@ describe("FileContextMenu", () => {
 
 		const text = wrapper.text();
 		expect(text).toContain("Open");
-		expect(text).toContain("Delete");
-		expect(text).not.toContain("Download");
+		expect(text).toContain("Move to Trash");
+		expect(text).toContain("Download as ZIP");
 		expect(text).not.toContain("Rename");
 		expect(text).not.toContain("Update Metadata");
 		expect(text).not.toContain("Create Share Link");
@@ -101,17 +101,17 @@ describe("FileContextMenu", () => {
 		expect(wrapper.emitted("openObject")).toBeTruthy();
 	});
 
-	it("emits deleteObject when Delete is clicked", async () => {
+	it("emits deleteObject when Move to Trash is clicked", async () => {
 		const wrapper = await mountWithContext(FileContextMenu, {
 			props: { prop: fileProp },
 			initialRoute: "/my-bucket/files",
 		});
 
 		const items = wrapper.findAllComponents({ name: "QItem" });
-		const deleteItem = items.find((i) => i.text().includes("Delete"));
+		const deleteItem = items.find((i) => i.text().includes("Move to Trash"));
 		await deleteItem!.trigger("click");
 
-		expect(wrapper.emitted("deleteObject")).toBeTruthy();
+		expect(wrapper.emitted("trashObject")).toBeTruthy();
 	});
 
 	it("computes selectedBucket from route", async () => {

@@ -1,11 +1,32 @@
-import { beforeEach, vi } from "vitest";
 import { config } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, vi } from "vitest";
+
+// Node 26+ mendefinisikan global localStorage sebagai undefined bila aplikasi
+// dijalankan tanpa --localstorage-file, dan happy-dom tidak menimpanya.
+// Lengkapi dengan implementasi in-memory agar test storage berjalan di semua
+// versi Node yang didukung repo.
+if (!globalThis.localStorage) {
+	const store = new Map<string, string>();
+	Object.defineProperty(globalThis, "localStorage", {
+		value: {
+			getItem: (key: string) => store.get(key) ?? null,
+			setItem: (key: string, value: string) => store.set(key, String(value)),
+			removeItem: (key: string) => store.delete(key),
+			clear: () => store.clear(),
+			key: (index: number) => [...store.keys()][index] ?? null,
+			get length() {
+				return store.size;
+			},
+		},
+		configurable: true,
+	});
+}
 
 // Mock quasar — avoid importing the full framework, provide only what components need
 vi.mock("quasar", () => ({
 	useQuasar: () => ({
-		notify: vi.fn(),
+		notify: vi.fn(() => vi.fn()),
 		dialog: vi.fn(),
 	}),
 	EventBus: class {
@@ -43,6 +64,7 @@ const quasarComponentNames = [
 	"QCard",
 	"QCardActions",
 	"QCardSection",
+	"QCheckbox",
 	"QChip",
 	"QDialog",
 	"QDrawer",
@@ -64,6 +86,7 @@ const quasarComponentNames = [
 	"QPageContainer",
 	"QSelect",
 	"QSeparator",
+	"QSkeleton",
 	"QSpace",
 	"QSpinner",
 	"QSpinnerDots",
@@ -80,8 +103,7 @@ for (const name of quasarComponentNames) {
 	stubs[name] = {
 		name,
 		props: ["label", "modelValue"],
-		template:
-			'<div><slot />{{ label }}<slot name="loading" /></div>',
+		template: '<div><slot />{{ label }}<slot name="loading" /></div>',
 	};
 }
 

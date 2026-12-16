@@ -1,6 +1,6 @@
 <template>
   <q-layout view="hHh lpR fFf">
-    <q-page-container class='container'>
+    <q-page-container>
       <router-view />
     </q-page-container>
   </q-layout>

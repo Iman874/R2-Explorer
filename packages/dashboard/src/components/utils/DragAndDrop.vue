@@ -28,6 +28,11 @@ import { ROOT_FOLDER, apiHandler, decode, sleep } from "src/appUtils";
 import { useMainStore } from "stores/main-store";
 
 export default {
+	props: {
+		// Saat true, drag bukan upload melainkan pindah file (move) dalam bucket.
+		moveMode: { type: Boolean, default: false },
+	},
+	emits: ["moveDrop"],
 	data: () => ({
 		isHover: false,
 		filelist: [], // Store our uploaded files
@@ -60,6 +65,10 @@ export default {
 			this.$refs.foldersUploader.click();
 		},
 		dragover(event) {
+			if (this.moveMode) {
+				this.isHover = true;
+				return;
+			}
 			if (this.mainStore.apiReadonly || this.isHover === true) {
 				return;
 			}
@@ -75,6 +84,10 @@ export default {
 			this.isHover = true;
 		},
 		dragleave(event) {
+			if (this.moveMode) {
+				this.isHover = false;
+				return;
+			}
 			if (this.isHover === false) {
 				return;
 			}
@@ -293,6 +306,11 @@ export default {
 			}
 		},
 		async drop(event) {
+			if (this.moveMode) {
+				this.$emit("moveDrop", event);
+				this.isHover = false;
+				return;
+			}
 			if (!this.isHover) {
 				return;
 			}

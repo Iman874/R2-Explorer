@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import FilesFolderPage from "pages/files/FilesFolderPage.vue";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWithContext } from "../helpers";
 
 // Mock the apiHandler
@@ -15,8 +15,14 @@ vi.mock("src/appUtils", async (importOriginal) => {
 				truncated: false,
 				cursor: null,
 			}),
+			fetchFile: vi.fn().mockResolvedValue([]),
 			headFile: vi.fn(),
 			listObjects: vi.fn(),
+			renameObject: vi.fn().mockResolvedValue({}),
+			createFolder: vi.fn().mockResolvedValue({}),
+			deleteObject: vi.fn().mockResolvedValue({}),
+			updateMetadata: vi.fn().mockResolvedValue({}),
+			copyObject: vi.fn().mockResolvedValue({}),
 		},
 	};
 });
@@ -27,7 +33,8 @@ import { apiHandler } from "src/appUtils";
 const QTableStub = {
 	name: "QTable",
 	props: ["rows", "columns", "loading"],
-	template: '<div class="q-table"><slot name="body" /><slot name="no-data" /><slot name="loading" /><slot /></div>',
+	template:
+		'<div class="q-table"><slot name="body" /><slot name="no-data" /><slot name="loading" /><slot /></div>',
 	methods: {
 		sort: vi.fn(),
 	},
@@ -40,11 +47,19 @@ async function mountPage(route = "/my-bucket/files") {
 			stubs: {
 				QTable: QTableStub,
 				// Stub child components that have complex templates
-				FilePreview: { name: "FilePreview", template: "<div />", methods: { openFile: vi.fn() } },
+				FilePreview: {
+					name: "FilePreview",
+					template: "<div />",
+					methods: { openFile: vi.fn() },
+				},
 				FileContextMenu: true,
 				FileOptions: true,
 				DragAndDrop: { name: "DragAndDrop", template: "<div><slot /></div>" },
-				ShareFile: { name: "ShareFile", template: "<div />", methods: { openManageShares: vi.fn(), openCreateShare: vi.fn() } },
+				ShareFile: {
+					name: "ShareFile",
+					template: "<div />",
+					methods: { openManageShares: vi.fn(), openCreateShare: vi.fn() },
+				},
 			},
 		},
 	});
@@ -53,6 +68,7 @@ async function mountPage(route = "/my-bucket/files") {
 describe("FilesFolderPage", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		localStorage.clear();
 		vi.mocked(apiHandler.fetchFilePage).mockResolvedValue({
 			files: [],
 			truncated: false,
@@ -64,9 +80,7 @@ describe("FilesFolderPage", () => {
 		const wrapper = await mountPage();
 		await flushPromises();
 
-		expect(wrapper.vm.breadcrumbs).toEqual([
-			{ name: "my-bucket", path: "/" },
-		]);
+		expect(wrapper.vm.breadcrumbs).toEqual([{ name: "my-bucket", path: "/" }]);
 	});
 
 	it("renders empty state text when no files", async () => {
@@ -127,7 +141,13 @@ describe("FilesFolderPage", () => {
 		const wrapper = await mountPage();
 
 		const colNames = wrapper.vm.columns.map((c: any) => c.name);
-		expect(colNames).toEqual(["name", "lastModified", "size", "options"]);
+		expect(colNames).toEqual([
+			"name",
+			"owner",
+			"lastModified",
+			"size",
+			"options",
+		]);
 	});
 
 	it("navigates to folder on openObject with folder", async () => {
@@ -178,13 +198,8 @@ describe("FilesFolderPage", () => {
 		wrapper.vm.handleSearch();
 		await flushPromises();
 
-		expect(apiHandler.fetchFilePage).toHaveBeenCalledWith(
-			"my-bucket",
-			"test",
-			"/",
-			null,
-			"",
-		);
+		// Pencarian Drive-wide memakai fetchFile dari root, bukan halaman berprefix.
+		expect(apiHandler.fetchFile).toHaveBeenCalledWith("my-bucket", "", "");
 	});
 
 	it("clears search resets query and refetches", async () => {
@@ -198,5 +213,143 @@ describe("FilesFolderPage", () => {
 
 		expect(wrapper.vm.searchQuery).toBe("");
 		expect(apiHandler.fetchFilePage).toHaveBeenCalled();
+	});
+
+	it("moves a folder recursively and removes the old marker", async () => {
+		vi.mocked(apiHandler.fetchFile).mockResolvedValue([
+			{ key: "docs/a.txt", size: 1 },
+			{ key: "docs/sub/b.txt", size: 1 },
+			{ key: "docs/" },
+		] as any);
+
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		const result = await wrapper.vm.moveItemRecursive(
+			{ type: "folder", key: "docs/", name: "docs/" },
+			"backup/",
+		);
+
+		expect(result).toBe("backup/docs/");
+		expect(apiHandler.createFolder).toHaveBeenCalledWith(
+			"backup/docs/",
+			"my-bucket",
+		);
+		expect(apiHandler.renameObject).toHaveBeenCalledWith(
+			"my-bucket",
+			"docs/a.txt",
+			"backup/docs/a.txt",
+		);
+		expect(apiHandler.renameObject).toHaveBeenCalledWith(
+			"my-bucket",
+			"docs/sub/b.txt",
+			"backup/docs/sub/b.txt",
+		);
+		expect(apiHandler.deleteObject).toHaveBeenCalledWith("docs/", "my-bucket");
+	});
+
+	it("refuses to move a folder into itself", async () => {
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		const result = await wrapper.vm.moveItemRecursive(
+			{ type: "folder", key: "docs/", name: "docs/" },
+			"docs/backup/",
+		);
+
+		expect(result).toBeNull();
+		expect(apiHandler.createFolder).not.toHaveBeenCalled();
+		expect(apiHandler.renameObject).not.toHaveBeenCalled();
+	});
+
+	it("generates unique copy names like Drive", async () => {
+		const wrapper = await mountPage();
+		const existing = new Set(["a.txt"]);
+
+		expect(wrapper.vm.uniqueCopyName("a.txt", false, existing)).toBe(
+			"a (copy).txt",
+		);
+		expect(wrapper.vm.uniqueCopyName("a.txt", false, existing)).toBe(
+			"a (copy 2).txt",
+		);
+		expect(wrapper.vm.uniqueCopyName("b.txt", false, existing)).toBe("b.txt");
+	});
+
+	it("shows the last saved listing when the server fails", async () => {
+		localStorage.setItem(
+			"r2drive:last-listing:my-bucket:",
+			JSON.stringify([
+				{
+					key: "cached.txt",
+					name: "cached.txt",
+					type: "file",
+					size: "1 B",
+					sizeRaw: 1,
+					timestamp: 0,
+					lastModified: "--",
+				},
+			]),
+		);
+		vi.mocked(apiHandler.fetchFilePage).mockRejectedValue(new Error("offline"));
+
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		expect(wrapper.vm.rows).toHaveLength(1);
+		expect(wrapper.vm.rows[0].name).toBe("cached.txt");
+		expect(wrapper.vm.hasMore).toBe(false);
+		expect(wrapper.vm.loading).toBe(false);
+	});
+
+	it("merges server and local activity in the details tab", async () => {
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		wrapper.vm.rows = [
+			{
+				key: "a.txt",
+				name: "a.txt",
+				type: "file",
+				size: "1 B",
+				sizeRaw: 1,
+				timestamp: 0,
+				lastModified: "--",
+			},
+		];
+		wrapper.vm.selectedKeys = ["a.txt"];
+		wrapper.vm.serverActivity = [
+			{
+				id: "srv-1",
+				key: "a.txt",
+				name: "a.txt",
+				action: "move",
+				at: new Date().toISOString(),
+			},
+		];
+		await wrapper.vm.$nextTick();
+
+		expect(wrapper.vm.detailsActivity[0].meta.label).toBe("Moved");
+		expect(wrapper.vm.detailsActivity[0].source).toBe("server");
+	});
+
+	it("pastes copied files without overwriting existing ones", async () => {
+		vi.mocked(apiHandler.fetchFile).mockResolvedValue([
+			{ name: "a.txt", key: "a.txt", type: "file" },
+		] as any);
+
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		wrapper.vm.clipboard = {
+			mode: "copy",
+			rows: [{ type: "file", key: "src/a.txt", name: "a.txt" }],
+		};
+		await wrapper.vm.pasteClipboard();
+
+		expect(apiHandler.copyObject).toHaveBeenCalledWith(
+			"my-bucket",
+			"src/a.txt",
+			"a (copy).txt",
+		);
 	});
 });

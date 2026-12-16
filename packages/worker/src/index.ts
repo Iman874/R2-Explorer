@@ -7,9 +7,12 @@ import {
 import { type ExecutionContext, Hono } from "hono";
 import { basicAuth } from "hono/basic-auth";
 import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { enforceViewerAccess } from "./foundation/accessControl";
 import { readOnlyMiddleware } from "./foundation/middlewares/readonly";
 import { settings } from "./foundation/settings";
+import { hashPassword, loadUsers } from "./foundation/users";
 import { CopyObject } from "./modules/buckets/copyObject";
 import { CreateFolder } from "./modules/buckets/createFolder";
 import { CreateShareLink } from "./modules/buckets/createShareLink";
@@ -18,6 +21,7 @@ import { DeleteShareLink } from "./modules/buckets/deleteShareLink";
 import { GetObject } from "./modules/buckets/getObject";
 import { GetShareLink } from "./modules/buckets/getShareLink";
 import { HeadObject } from "./modules/buckets/headObject";
+import { ListActivity } from "./modules/buckets/listActivity";
 import { ListObjects } from "./modules/buckets/listObjects";
 import { ListShares } from "./modules/buckets/listShares";
 import { MoveObject } from "./modules/buckets/moveObject";
@@ -26,10 +30,17 @@ import { CreateUpload } from "./modules/buckets/multipart/createUpload";
 import { PartUpload } from "./modules/buckets/multipart/partUpload";
 import { PutMetadata } from "./modules/buckets/putMetadata";
 import { PutObject } from "./modules/buckets/putObject";
+import { RecordActivity } from "./modules/buckets/recordActivity";
 import { dashboardIndex, dashboardRedirect } from "./modules/dashboard";
 import { receiveEmail } from "./modules/emails/receiveEmail";
 import { SendEmail } from "./modules/emails/sendEmail";
 import { GetInfo } from "./modules/server/getInfo";
+import { CreatePermission } from "./modules/users/createPermission";
+import { CreateUser } from "./modules/users/createUser";
+import { DeletePermission } from "./modules/users/deletePermission";
+import { DeleteUser } from "./modules/users/deleteUser";
+import { ListPermissions } from "./modules/users/listPermissions";
+import { ListUsers } from "./modules/users/listUsers";
 import type {
 	AppContext,
 	AppEnv,
@@ -97,7 +108,7 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 			"/api/*",
 			basicAuth({
 				invalidUserMessage: "Authentication error: Basic Auth required",
-				verifyUser: (username, password, c: AppContext) => {
+				verifyUser: async (username, password, c: AppContext) => {
 					const users = (
 						Array.isArray(c.get("config").basicAuth)
 							? c.get("config").basicAuth
@@ -108,8 +119,23 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 						if (user.username === username && user.password === password) {
 							c.set("authentication_type", "basic-auth");
 							c.set("authentication_username", username);
+							// User dari config deploy diperlakukan sebagai admin.
+							c.set("authentication_role", "admin");
 							return true;
 						}
+					}
+
+					// User tambahan dari user store di R2.
+					const storedUsers = await loadUsers(c.env);
+					const stored = storedUsers.find((user) => user.username === username);
+					if (
+						stored &&
+						stored.passwordHash === (await hashPassword(password))
+					) {
+						c.set("authentication_type", "basic-auth");
+						c.set("authentication_username", username);
+						c.set("authentication_role", stored.role);
+						return true;
 					}
 
 					return false;
@@ -119,6 +145,28 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 	}
 
 	openapi.get("/api/server/config", GetInfo);
+
+	// Viewer hanya boleh membaca. Endpoint non-bucket (user/izin) ditolak penuh;
+	// operasi tulis bucket dicek per-key oleh enforceViewerAccess di bawah.
+	app.use("/api/*", async (c, next) => {
+		const isWrite = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
+		const isBucketRoute = new URL(c.req.url).pathname.startsWith(
+			"/api/buckets/",
+		);
+		if (
+			c.get("authentication_role") === "viewer" &&
+			isWrite &&
+			!isBucketRoute
+		) {
+			throw new HTTPException(403, {
+				message: "Viewer accounts are read-only",
+			});
+		}
+		await next();
+	});
+
+	// Izin editor per key untuk user viewer.
+	app.use("/api/buckets/*", enforceViewerAccess);
 
 	openapi.get("/api/buckets/:bucket", ListObjects);
 	openapi.post("/api/buckets/:bucket/move", MoveObject);
@@ -137,11 +185,28 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 	openapi.get("/api/buckets/:bucket/shares", ListShares);
 	openapi.delete("/api/buckets/:bucket/share/:shareId", DeleteShareLink);
 
+	// Activity log (harus sebelum route objek generik :key)
+	openapi.get("/api/buckets/:bucket/activity", ListActivity);
+	openapi.post("/api/buckets/:bucket/activity", RecordActivity);
+
 	// These object routes should be defined last
 	openapi.get("/api/buckets/:bucket/:key", GetObject);
 	openapi.post("/api/buckets/:bucket/:key", PutMetadata);
 
 	openapi.post("/api/emails/send", SendEmail);
+
+	// User management (admin only, enforced in each handler)
+	openapi.get("/api/users", ListUsers);
+	openapi.post("/api/users", CreateUser);
+	openapi.delete("/api/users/:username", DeleteUser);
+
+	// Per-user sharing of objects/folders (admin only)
+	openapi.get("/api/buckets/:bucket/:key/permissions", ListPermissions);
+	openapi.post("/api/buckets/:bucket/:key/permissions", CreatePermission);
+	openapi.delete(
+		"/api/buckets/:bucket/:key/permissions/:username",
+		DeletePermission,
+	);
 
 	// Public share access (no authentication required)
 	openapi.get("/share/:shareId", GetShareLink);
