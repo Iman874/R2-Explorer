@@ -86,11 +86,28 @@ Enforcement: middleware worker memeriksa role editor untuk operasi tulis per key
   `127.0.0.1`. Backend dev manual sebaiknya dijalankan dengan env yang sama.
 - Kios/lapangan tidak terdampak: ini aplikasi web admin, bukan kios.
 
+## Update - putaran 7 (login native + progress ZIP)
+
+Dua keluhan pemilik ditutup:
+
+- Dialog login basic auth bawaan browser (tampak seperti prompt JS) muncul sebelum halaman
+  login aplikasi. Penyebab: middleware `hono/basicAuth` mengirim `WWW-Authenticate`.
+  Diganti middleware sendiri di `packages/worker/src/index.ts` yang tetap memvalidasi
+  kredensial config dan user store, tetapi tidak mengirim header itu. Terverifikasi:
+  `HTTP/1.1 401 Unauthorized` tanpa `WWW-Authenticate`; login valid tetap 200.
+- Unduh ZIP dibuat ulang dengan panel transfer ala Google Drive di kanan bawah
+  (`drive-transfer-panel`): nama arsip, jumlah item, progress bar, persen, tombol
+  batal, status selesai/gagal. Progress dihitung dari byte (`sizeRaw`) dan tetap
+  bergerak saat ukuran file tidak diketahui; 8% terakhir disisakan untuk `zipSync`.
+
+Test: worker 108 lulus (2 test baru: tanpa `WWW-Authenticate`, header rusak), dashboard
+149 lulus (2 test baru: progress per byte, pembatalan), e2e 53 lulus, build sukses.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.
 - `pnpm build-dashboard` sukses.
-- Unit test dashboard (147) dan worker (106 lulus, 7 skipped) lulus.
+- Unit test dashboard (149) dan worker (108 lulus, 7 skipped) lulus.
 - `pnpm test:e2e` lulus dalam satu run (53 passed).
 - Audit computed style light/dark di browser terdokumentasi di task6.
 - Penilaian visual akhir oleh pemilik proyek (agen tidak bisa melihat gambar).

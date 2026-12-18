@@ -87,8 +87,9 @@ export default defineComponent({
 				await authStore.LogIn(this.$router, this.form);
 				this.showError = "";
 			} catch (error) {
-				this.showError = error.message;
-				throw error;
+				// Tanpa rethrow: pesan cukup tampil di form, bukan unhandled rejection.
+				this.showError =
+					error.message || "Periksa kembali username dan password";
 			} finally {
 				this.loading = false;
 			}

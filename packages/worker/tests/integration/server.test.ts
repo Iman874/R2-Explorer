@@ -66,4 +66,49 @@ describe("Server Endpoints", () => {
 			username: "testuser",
 		});
 	});
+
+	it("401 tidak mengirim WWW-Authenticate agar browser tidak menampilkan dialog native", async () => {
+		const appConfig = {
+			basicAuth: { username: "testuser", password: "testpassword" },
+		};
+		const app = createTestApp(appConfig);
+
+		// Tanpa header Authorization: dashboard harus menerima 401 biasa dan
+		// mengarahkan pengguna ke form login aplikasi.
+		const response = await app.fetch(
+			createTestRequest("/api/server/config"),
+			env,
+			createExecutionContext(),
+		);
+
+		expect(response.status).toBe(401);
+		expect(response.headers.get("WWW-Authenticate")).toBeNull();
+
+		// Kredensial salah juga tidak boleh memicu dialog browser.
+		const wrongHeaders = new Headers();
+		wrongHeaders.set("Authorization", `Basic ${btoa("testuser:salah")}`);
+		const wrongResponse = await app.fetch(
+			createTestRequest("/api/server/config", "GET", undefined, wrongHeaders),
+			env,
+			createExecutionContext(),
+		);
+		expect(wrongResponse.status).toBe(401);
+		expect(wrongResponse.headers.get("WWW-Authenticate")).toBeNull();
+	});
+
+	it("header Authorization rusak tetap ditolak tanpa error 500", async () => {
+		const app = createTestApp({
+			basicAuth: { username: "testuser", password: "testpassword" },
+		});
+		const headers = new Headers();
+		headers.set("Authorization", "Basic !!!bukan-base64!!!");
+
+		const response = await app.fetch(
+			createTestRequest("/api/server/config", "GET", undefined, headers),
+			env,
+			createExecutionContext(),
+		);
+
+		expect(response.status).toBe(401);
+	});
 });

@@ -23,6 +23,9 @@ vi.mock("src/appUtils", async (importOriginal) => {
 			deleteObject: vi.fn().mockResolvedValue({}),
 			updateMetadata: vi.fn().mockResolvedValue({}),
 			copyObject: vi.fn().mockResolvedValue({}),
+			downloadFile: vi.fn().mockResolvedValue({ data: new ArrayBuffer(0) }),
+			postActivity: vi.fn().mockResolvedValue({}),
+			listActivity: vi.fn().mockResolvedValue({ data: { activity: [] } }),
 		},
 	};
 });
@@ -299,6 +302,82 @@ describe("FilesFolderPage", () => {
 		expect(wrapper.vm.rows[0].name).toBe("cached.txt");
 		expect(wrapper.vm.hasMore).toBe(false);
 		expect(wrapper.vm.loading).toBe(false);
+	});
+
+	it("tracks zip progress per byte and finishes at 100%", async () => {
+		vi.mocked(apiHandler.downloadFile).mockResolvedValue({
+			data: new Uint8Array([1, 2, 3, 4]).buffer,
+		});
+		// saveBlob membuat anchor dan URL.createObjectURL; cukup diamkan di jsdom.
+		vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		const files = [
+			{
+				key: "a.txt",
+				name: "a.txt",
+				type: "file",
+				size: "4 B",
+				sizeRaw: 4,
+				timestamp: 0,
+				lastModified: "--",
+			},
+			{
+				key: "b.txt",
+				name: "b.txt",
+				type: "file",
+				size: "4 B",
+				sizeRaw: 4,
+				timestamp: 0,
+				lastModified: "--",
+			},
+		];
+
+		await wrapper.vm.downloadRows(files);
+
+		expect(wrapper.vm.zipTask).not.toBeNull();
+		expect(wrapper.vm.zipTask.state).toBe("done");
+		expect(wrapper.vm.zipTask.percent).toBe(100);
+		expect(wrapper.vm.zipTask.filesDone).toBe(2);
+		// Progres berbasis byte, bukan sekadar jumlah file.
+		expect(wrapper.vm.zipTask.bytesDone).toBe(8);
+		expect(apiHandler.downloadFile).toHaveBeenCalledTimes(2);
+	});
+
+	it("cancels a running zip without writing the archive", async () => {
+		vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+		vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+		const wrapper = await mountPage();
+		await flushPromises();
+
+		// Batalkan tepat saat file pertama selesai diunduh: loop berikutnya harus berhenti.
+		let calls = 0;
+		vi.mocked(apiHandler.downloadFile).mockImplementation(async () => {
+			calls += 1;
+			if (calls === 1) wrapper.vm.cancelZip();
+			return { data: new Uint8Array([1, 2]).buffer };
+		});
+
+		const files = ["a.txt", "b.txt", "c.txt"].map((name) => ({
+			key: name,
+			name,
+			type: "file",
+			size: "2 B",
+			sizeRaw: 2,
+			timestamp: 0,
+			lastModified: "--",
+		}));
+
+		await wrapper.vm.downloadRows(files);
+
+		expect(wrapper.vm.zipTask.state).toBe("error");
+		expect(wrapper.vm.zipTask.error).toBe("Dibatalkan");
+		// Hanya file pertama yang terunduh; sisanya dilewati karena dibatalkan.
+		expect(calls).toBe(1);
 	});
 
 	it("merges server and local activity in the details tab", async () => {

@@ -68,10 +68,12 @@ describe("LoginPage", () => {
 		wrapper.vm.form.username = "admin";
 		wrapper.vm.form.password = "wrong";
 
-		await expect(wrapper.vm.onSubmit()).rejects.toThrow();
+		// Tanpa rethrow: kegagalan login hanya menampilkan pesan, tidak melempar error.
+		await wrapper.vm.onSubmit();
 		await flushPromises();
 
 		expect(wrapper.vm.showError).toBe("Invalid username or password");
+		expect(wrapper.vm.loading).toBe(false);
 	});
 
 	it("sets loading state during submit", async () => {

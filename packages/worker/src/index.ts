@@ -5,7 +5,6 @@ import {
 	fromHono,
 } from "chanfana";
 import { type ExecutionContext, Hono } from "hono";
-import { basicAuth } from "hono/basic-auth";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
@@ -42,7 +41,6 @@ import { DeleteUser } from "./modules/users/deleteUser";
 import { ListPermissions } from "./modules/users/listPermissions";
 import { ListUsers } from "./modules/users/listUsers";
 import type {
-	AppContext,
 	AppEnv,
 	AppVariables,
 	BasicAuthType,
@@ -104,44 +102,60 @@ export function R2Explorer(config?: R2ExplorerConfig) {
 			type: "http",
 			scheme: "basic",
 		});
-		app.use(
-			"/api/*",
-			basicAuth({
-				invalidUserMessage: "Authentication error: Basic Auth required",
-				verifyUser: async (username, password, c: AppContext) => {
-					const users = (
-						Array.isArray(c.get("config").basicAuth)
-							? c.get("config").basicAuth
-							: [c.get("config").basicAuth]
-					) as BasicAuthType[];
+		// Middleware sendiri, bukan hono/basicAuth, karena basicAuth bawaan mengirim
+		// header WWW-Authenticate yang memicu dialog login native browser sebelum
+		// halaman login aplikasi sempat tampil. Dashboard punya form login sendiri.
+		app.use("/api/*", async (c, next) => {
+			const header = c.req.header("Authorization") || "";
+			const encoded = header.startsWith("Basic ") ? header.slice(6) : "";
 
-					for (const user of users) {
-						if (user.username === username && user.password === password) {
-							c.set("authentication_type", "basic-auth");
-							c.set("authentication_username", username);
-							// User dari config deploy diperlakukan sebagai admin.
-							c.set("authentication_role", "admin");
-							return true;
-						}
+			let username = "";
+			let password = "";
+			if (encoded) {
+				try {
+					const decoded = atob(encoded);
+					const separator = decoded.indexOf(":");
+					if (separator >= 0) {
+						username = decoded.slice(0, separator);
+						password = decoded.slice(separator + 1);
 					}
+				} catch (e) {
+					// Header rusak/bukan base64 valid; anggap tidak terautentikasi.
+				}
+			}
 
-					// User tambahan dari user store di R2.
-					const storedUsers = await loadUsers(c.env);
-					const stored = storedUsers.find((user) => user.username === username);
-					if (
-						stored &&
-						stored.passwordHash === (await hashPassword(password))
-					) {
+			if (username) {
+				const users = (
+					Array.isArray(c.get("config").basicAuth)
+						? c.get("config").basicAuth
+						: [c.get("config").basicAuth]
+				) as BasicAuthType[];
+
+				for (const user of users) {
+					if (user.username === username && user.password === password) {
 						c.set("authentication_type", "basic-auth");
 						c.set("authentication_username", username);
-						c.set("authentication_role", stored.role);
-						return true;
+						// User dari config deploy diperlakukan sebagai admin.
+						c.set("authentication_role", "admin");
+						return next();
 					}
+				}
 
-					return false;
-				},
-			}),
-		);
+				// User tambahan dari user store di R2.
+				const storedUsers = await loadUsers(c.env);
+				const stored = storedUsers.find((user) => user.username === username);
+				if (stored && stored.passwordHash === (await hashPassword(password))) {
+					c.set("authentication_type", "basic-auth");
+					c.set("authentication_username", username);
+					c.set("authentication_role", stored.role);
+					return next();
+				}
+			}
+
+			// Tanpa WWW-Authenticate: browser tidak menampilkan dialog basic auth,
+			// sehingga dashboard bisa mengarahkan pengguna ke halaman login sendiri.
+			return c.text("Authentication error: Basic Auth required", 401);
+		});
 	}
 
 	openapi.get("/api/server/config", GetInfo);

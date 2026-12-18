@@ -519,6 +519,52 @@
   <file-preview ref="preview"/>
   <file-options ref="options" />
   <share-file ref="shareFile" />
+
+  <!-- Panel transfer ala Drive, muncul di kanan bawah saat ZIP berjalan. -->
+  <div v-if="zipTask" class="drive-transfer-panel" role="status" aria-live="polite">
+    <div class="drive-transfer-icon">
+      <q-icon :name="zipTask.state === 'error' ? 'error_outline' : 'folder_zip'" size="22px" />
+    </div>
+    <div class="drive-transfer-body">
+      <div class="drive-transfer-title" :title="zipTask.label">{{ zipTask.label }}</div>
+      <div class="drive-transfer-sub">
+        <template v-if="zipTask.state === 'error'">{{ zipTask.error }}</template>
+        <template v-else-if="zipTask.state === 'done'">{{ zipTask.filesDone }} item selesai</template>
+        <template v-else>{{ zipTask.filesDone }} / {{ zipTask.filesTotal }} item</template>
+      </div>
+      <q-linear-progress
+        class="drive-transfer-progress"
+        :value="zipTask.percent / 100"
+        :color="zipTask.state === 'error' ? 'negative' : 'primary'"
+        track-color="grey-4"
+        size="4px"
+        rounded
+      />
+    </div>
+    <div class="drive-transfer-side">
+      <span class="drive-transfer-pct">{{ zipTask.state === 'error' ? 'Gagal' : zipTask.percent + '%' }}</span>
+      <q-btn
+        v-if="zipTask.state !== 'running'"
+        flat
+        dense
+        round
+        size="sm"
+        icon="close"
+        aria-label="Tutup panel transfer"
+        @click="zipTask = null"
+      />
+      <q-btn
+        v-else
+        flat
+        dense
+        round
+        size="sm"
+        icon="cancel"
+        aria-label="Batalkan pembuatan zip"
+        @click="cancelZip()"
+      />
+    </div>
+  </div>
 </template>
 
 <script>
@@ -585,6 +631,9 @@ export default defineComponent({
 		detailsTab: "details",
 		activityTick: 0,
 		serverActivity: [],
+		// Progres pembuatan ZIP; null berarti panel transfer tidak tampil.
+		zipTask: null,
+		zipCancelRequested: false,
 		moveDialogOpen: false,
 		moveTargetRows: [],
 		dragMoveActive: false,
@@ -932,20 +981,51 @@ export default defineComponent({
 			document.body.removeChild(link);
 			URL.revokeObjectURL(url);
 		},
+		// State panel transfer; dipanggil berkali-kali selama ZIP berjalan.
+		startZipTask: function (label, filesTotal, totalBytes) {
+			this.zipCancelRequested = false;
+			this.zipTask = {
+				label,
+				state: "running",
+				percent: 0,
+				filesDone: 0,
+				filesTotal,
+				bytesDone: 0,
+				bytesTotal: Math.max(totalBytes, 1),
+				error: "",
+			};
+		},
+		updateZipTask: function (filesDone, bytesDone) {
+			if (!this.zipTask) return;
+			// Gabungkan progres byte (akurat) dengan progres file (agar tetap bergerak
+			// saat ukuran file tidak diketahui), lalu sisakan 8% terakhir untuk
+			// kompresi zipSync yang berjalan sinkron tanpa progress.
+			const byteRatio = Math.min(bytesDone / this.zipTask.bytesTotal, 1);
+			const fileRatio =
+				this.zipTask.filesTotal > 0
+					? Math.min(filesDone / this.zipTask.filesTotal, 1)
+					: 0;
+			const ratio = Math.max(byteRatio, fileRatio * 0.9);
+			this.zipTask.filesDone = filesDone;
+			this.zipTask.bytesDone = bytesDone;
+			this.zipTask.percent = Math.min(Math.round(ratio * 92), 92);
+		},
+		cancelZip: function () {
+			// Loop download memeriksa flag ini di antara file, jadi pembatalan
+			// terjadi secepat file yang sedang berjalan selesai.
+			this.zipCancelRequested = true;
+			if (this.zipTask) {
+				this.zipTask.state = "error";
+				this.zipTask.error = "Dibatalkan";
+			}
+		},
 		downloadRows: async function (rows) {
 			const files = rows.filter((row) => row.type === "file");
 			if (!files.length) return;
 
-			const notif = this.q.notify({
-				group: false,
-				spinner: true,
-				message: "Downloading...",
-				caption: "0%",
-				timeout: 0,
-			});
-
-			try {
-				if (files.length === 1) {
+			// Satu file: unduh langsung tanpa zip, tanpa panel transfer.
+			if (files.length === 1) {
+				try {
 					const resp = await apiHandler.downloadFile(
 						this.selectedBucket,
 						files[0].key,
@@ -953,46 +1033,58 @@ export default defineComponent({
 					);
 					this.saveBlob(new Blob([resp.data]), files[0].name);
 					this.logActivity(files[0], "download");
-				} else {
-					const entries = {};
-					for (const [i, file] of files.entries()) {
-						const resp = await apiHandler.downloadFile(
-							this.selectedBucket,
-							file.key,
-							{ downloadType: "objectUrl" },
-						);
-						let name = file.name;
-						// Hindari nama ganda di dalam zip.
-						if (entries[name]) {
-							name = `${i}-${name}`;
-						}
-						entries[name] = new Uint8Array(resp.data);
-						this.logActivity(file, "download");
-						notif({
-							caption: `${Math.round(((i + 1) * 100) / files.length)}%`,
-						});
-					}
-					const zipped = zipSync(entries);
-					this.saveBlob(
-						new Blob([zipped], { type: "application/zip" }),
-						"r2-drive-download.zip",
+				} catch (err) {
+					this.q.notify({
+						message: `Download failed: ${err.message || err}`,
+						timeout: 4000,
+						type: "negative",
+					});
+				}
+				return;
+			}
+
+			this.startZipTask(
+				"r2-drive-download.zip",
+				files.length,
+				files.reduce((sum, file) => sum + (file.sizeRaw || 0), 0),
+			);
+
+			try {
+				const entries = {};
+				let bytesDone = 0;
+				for (const [i, file] of files.entries()) {
+					if (this.zipCancelRequested) return;
+					const resp = await apiHandler.downloadFile(
+						this.selectedBucket,
+						file.key,
+						{ downloadType: "objectUrl" },
 					);
+					let name = file.name;
+					// Hindari nama ganda di dalam zip.
+					if (entries[name]) {
+						name = `${i}-${name}`;
+					}
+					entries[name] = new Uint8Array(resp.data);
+					bytesDone += file.sizeRaw || resp.data.byteLength || 0;
+					this.updateZipTask(i + 1, bytesDone);
+					this.logActivity(file, "download");
 				}
 
-				notif({
-					icon: "done",
-					spinner: false,
-					caption: "100%",
-					message: "Download ready",
-					timeout: 2500,
-				});
+				if (this.zipCancelRequested) return;
+				const zipped = zipSync(entries);
+				this.saveBlob(
+					new Blob([zipped], { type: "application/zip" }),
+					"r2-drive-download.zip",
+				);
+
+				this.updateZipTask(files.length, this.zipTask.bytesTotal);
+				this.zipTask.percent = 100;
+				this.zipTask.state = "done";
 			} catch (err) {
-				notif({
-					icon: "error",
-					spinner: false,
-					message: `Download failed: ${err.message || err}`,
-					timeout: 4000,
-				});
+				if (this.zipTask) {
+					this.zipTask.state = "error";
+					this.zipTask.error = err.message || String(err);
+				}
 			}
 		},
 		bulkDownload: function () {
@@ -1000,13 +1092,6 @@ export default defineComponent({
 		},
 		downloadFolderZip: async function (row) {
 			if (row.type !== "folder") return;
-			const notif = this.q.notify({
-				group: false,
-				spinner: true,
-				message: "Zipping folder...",
-				caption: "0%",
-				timeout: 0,
-			});
 
 			try {
 				const contents = await apiHandler.fetchFile(
@@ -1015,8 +1100,21 @@ export default defineComponent({
 					"",
 				);
 				const files = contents.filter((f) => f.key && !f.key.endsWith("/"));
+				if (!files.length) {
+					this.q.notify({ message: "Folder is empty", timeout: 2500 });
+					return;
+				}
+
+				this.startZipTask(
+					`${row.name.replace(/\/$/, "")}.zip`,
+					files.length,
+					files.reduce((sum, file) => sum + (file.sizeRaw || 0), 0),
+				);
+
 				const entries = {};
+				let bytesDone = 0;
 				for (const [i, file] of files.entries()) {
+					if (this.zipCancelRequested) return;
 					const resp = await apiHandler.downloadFile(
 						this.selectedBucket,
 						file.key,
@@ -1024,30 +1122,26 @@ export default defineComponent({
 					);
 					// Simpan nama relatif terhadap folder.
 					entries[file.key.replace(row.key, "")] = new Uint8Array(resp.data);
-					notif({
-						caption: `${Math.round(((i + 1) * 100) / Math.max(files.length, 1))}%`,
-					});
+					bytesDone += file.sizeRaw || resp.data.byteLength || 0;
+					this.updateZipTask(i + 1, bytesDone);
 				}
+
+				if (this.zipCancelRequested) return;
 				const zipped = zipSync(entries);
 				this.saveBlob(
 					new Blob([zipped], { type: "application/zip" }),
 					`${row.name.replace(/\/$/, "")}.zip`,
 				);
 
-				notif({
-					icon: "done",
-					spinner: false,
-					caption: "100%",
-					message: "Folder downloaded",
-					timeout: 2500,
-				});
+				this.updateZipTask(files.length, this.zipTask.bytesTotal);
+				this.zipTask.percent = 100;
+				this.zipTask.state = "done";
+				this.logActivity(row, "download");
 			} catch (err) {
-				notif({
-					icon: "error",
-					spinner: false,
-					message: `ZIP failed: ${err.message || err}`,
-					timeout: 4000,
-				});
+				if (this.zipTask) {
+					this.zipTask.state = "error";
+					this.zipTask.error = err.message || String(err);
+				}
 			}
 		},
 		bulkDelete: function () {
@@ -2854,6 +2948,85 @@ export default defineComponent({
     background: var(--drive-surface);
     box-shadow: -4px 0 16px rgba(60, 64, 67, 0.16);
     z-index: 100;
+  }
+}
+
+/* Panel transfer ZIP, meniru kartu transfer Google Drive di kanan bawah. */
+.drive-transfer-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 12px 14px 16px;
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  border-radius: 12px;
+  border: 1px solid var(--drive-border);
+  box-shadow: 0 8px 24px rgba(60, 64, 67, 0.28);
+}
+
+.drive-transfer-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--drive-accent);
+}
+
+.drive-transfer-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.drive-transfer-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drive-transfer-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
+.drive-transfer-progress {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.drive-transfer-side {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.drive-transfer-pct {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--drive-text-secondary);
+}
+
+/* Layar sempit: panel melebar penuh tanpa menutupi konten. */
+@media (max-width: 599px) {
+  .drive-transfer-panel {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
   }
 }
 </style>
