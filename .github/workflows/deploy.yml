@@ -12,15 +12,12 @@ jobs:
     name: Deploy
     steps:
       - uses: actions/checkout@v7
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
       - name: Setup node
         uses: actions/setup-node@v7
         with:
           node-version: '22.x'
-          cache: 'pnpm'
+      - name: Install pnpm
+        run: npm install -g pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build dashboard
