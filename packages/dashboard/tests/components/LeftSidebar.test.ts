@@ -54,6 +54,47 @@ describe("LeftSidebar", () => {
 		expect(wrapper.text()).toContain("Files");
 	});
 
+	it("aktifkan hanya Recent (bukan Files) saat di halaman Recent", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/recent",
+		});
+		await wrapper.vm.$nextTick();
+
+		const items = wrapper.findAll(".drive-nav-item");
+		const label = (el) => el.text().replace(/\s+/g, " ").trim();
+		const active = items
+			.filter((el) => el.classes().includes("active"))
+			.map(label);
+
+		// Bug lama: Files aktif karena selectedApp = "files" untuk semua rute files-*.
+		expect(active).toContain("Recent");
+		expect(active).not.toContain("Files");
+		expect(active).toHaveLength(1);
+	});
+
+	it("aktifkan Files saat berada di folder", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/files/Documents",
+		});
+		await wrapper.vm.$nextTick();
+
+		expect(wrapper.vm.isFilesNavActive).toBe(true);
+		expect(wrapper.vm.driveView).toBe("files");
+	});
+
+	it("tidak menandai bucket aktif di halaman Recent", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/recent",
+		});
+		const store = useMainStore();
+		store.buckets = [{ name: "my-bucket" }, { name: "other-bucket" }];
+		await wrapper.vm.$nextTick();
+
+		// Bucket adalah konteks, bukan halaman; jangan menyala bersamaan dengan Recent.
+		expect(wrapper.vm.isBucketNavActive("my-bucket")).toBe(false);
+		expect(wrapper.vm.isBucketNavActive("other-bucket")).toBe(false);
+	});
+
 	it("shows Email nav when emailRouting is enabled", async () => {
 		const wrapper = await mountWithContext(LeftSidebar, {
 			initialRoute: "/my-bucket/files",

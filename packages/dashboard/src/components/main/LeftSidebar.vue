@@ -31,7 +31,7 @@
     </div>
 
     <nav class="drive-nav-list">
-      <div class="drive-nav-item" :class="{ active: selectedApp === 'files' }" @click="gotoFiles">
+      <div class="drive-nav-item" :class="{ active: isFilesNavActive }" @click="gotoFiles">
         <q-icon name="folder" size="20px" />
         <span>Files</span>
       </div>
@@ -68,7 +68,7 @@
         v-for="bucket in mainStore.buckets"
         :key="bucket.name"
         class="drive-nav-item"
-        :class="{ active: bucket.name === selectedBucket }"
+        :class="{ active: isBucketNavActive(bucket.name) }"
         @click="changeBucket(bucket.name)"
       >
         <q-icon name="cloud" size="20px" />
@@ -218,6 +218,19 @@ export default defineComponent({
 			if (name === "files-trash") return "trash";
 			if (name === "files-activity") return "activity";
 			return "files";
+		},
+		// Files hanya aktif pada tampilan files; rute files-* lain punya item sendiri.
+		// Tanpa ini, split("-")[0] === "files" membuat Files dan Recent aktif bersamaan.
+		isFilesNavActive: function () {
+			return this.selectedApp === "files" && this.driveView === "files";
+		},
+		// Bucket adalah konteks, bukan halaman: jangan menyala bersamaan dengan
+		// Recent/Starred/Trash/Activity atau halaman email.
+		isBucketNavActive: function () {
+			return (bucketName) =>
+				bucketName === this.selectedBucket &&
+				this.selectedApp === "files" &&
+				this.driveView === "files";
 		},
 		storageUsedText: function () {
 			if (!this.mainStore.storageLoaded) {

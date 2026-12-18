@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
-import { seedEmail, cleanupPrefix, BUCKET } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { BUCKET, cleanupPrefix, seedEmail } from "./helpers";
 
 test.describe("Email", () => {
 	test.beforeAll(async ({ request }) => {
@@ -81,10 +81,10 @@ test.describe("Email", () => {
 			timeout: 10_000,
 		});
 
-		// Email body should be displayed (HTML renders in iframe, text as div)
-		// Our seeded email has HTML: <p>This is the first test email body.</p>
-		// Check the iframe or text fallback contains the body
-		await expect(page.locator("iframe, div").first()).toBeVisible({
+		// Email body should be displayed (HTML renders in iframe, text as div).
+		// Locator harus spesifik: `div` pertama di DOM adalah splash pra-aplikasi
+		// yang memang disembunyikan CSS, bukan body email.
+		await expect(page.locator("iframe").first()).toBeVisible({
 			timeout: 10_000,
 		});
 	});
@@ -130,7 +130,9 @@ test.describe("Email", () => {
 		await page.locator(".drive-nav-item", { hasText: "Files" }).click();
 
 		// Should be on the files page
-		await expect(page.locator(".drive-list-head")).toBeVisible({ timeout: 10_000 });
+		await expect(page.locator(".drive-list-head")).toBeVisible({
+			timeout: 10_000,
+		});
 
 		// Click Email button to go back
 		await page.locator(".drive-nav-item", { hasText: "Emails" }).click();

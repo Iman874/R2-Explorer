@@ -102,6 +102,9 @@
     </style>
   </head>
   <body>
+    <!-- quasar:entry-point -->
+    <!-- Splash diletakkan setelah #q-app agar tidak menjadi elemen DOM pertama;
+         locator atau scraping yang mengambil elemen pertama tetap mengenai app. -->
     <div class="app-splash" aria-hidden="true">
       <div class="app-splash__content">
         <svg
@@ -116,6 +119,5 @@
         <div class="app-splash__ring"></div>
       </div>
     </div>
-    <!-- quasar:entry-point -->
   </body>
 </html>
