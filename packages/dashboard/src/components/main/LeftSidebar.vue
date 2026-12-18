@@ -156,7 +156,11 @@ export default defineComponent({
 			if (this.selectedApp !== "email") this.changeApp("email");
 		},
 		gotoFiles: function () {
-			if (this.selectedApp !== "files") this.changeApp("files");
+			// selectedApp bernilai "files" juga di rute files-recent/starred/trash/activity,
+			// jadi cek driveView agar klik Files tetap berpindah dari view tersebut.
+			if (this.selectedApp !== "files" || this.driveView !== "files") {
+				this.changeApp("files");
+			}
 		},
 		recentClick: function () {
 			this.gotoView("recent");
@@ -174,10 +178,13 @@ export default defineComponent({
 			});
 		},
 		changeBucket: function (bucket) {
-			this.$router.push({
-				name: `${this.selectedApp}-home`,
-				params: { bucket },
-			});
+			// Pertahankan halaman aktif saat pindah bucket: Recent tetap Recent,
+			// bukan dilempar ke root bucket. driveView "files" berarti rute files-home.
+			let name = `${this.selectedApp}-home`;
+			if (this.selectedApp === "files" && this.driveView !== "files") {
+				name = `files-${this.driveView}`;
+			}
+			this.$router.push({ name, params: { bucket } });
 		},
 		isUpdateAvailable: (currentVersion, latestVersion) => {
 			// Split versions into parts and convert to numbers

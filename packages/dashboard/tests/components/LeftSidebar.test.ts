@@ -1,3 +1,4 @@
+import { flushPromises } from "@vue/test-utils";
 import LeftSidebar from "components/main/LeftSidebar.vue";
 import { useMainStore } from "stores/main-store";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -93,6 +94,59 @@ describe("LeftSidebar", () => {
 		// Bucket adalah konteks, bukan halaman; jangan menyala bersamaan dengan Recent.
 		expect(wrapper.vm.isBucketNavActive("my-bucket")).toBe(false);
 		expect(wrapper.vm.isBucketNavActive("other-bucket")).toBe(false);
+	});
+
+	it("klik Files dari halaman Recent berpindah kembali ke Files", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/recent",
+		});
+		await wrapper.vm.$nextTick();
+
+		// Bug lama: selectedApp === "files" di Recent, jadi gotoFiles tidak melakukan apa pun.
+		wrapper.vm.gotoFiles();
+		await flushPromises();
+
+		expect(wrapper.vm.$route.name).toBe("files-home");
+		expect(wrapper.vm.$route.params.bucket).toBe("my-bucket");
+	});
+
+	it("klik Files dari halaman Starred berpindah kembali ke Files", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/starred",
+		});
+		await wrapper.vm.$nextTick();
+
+		wrapper.vm.gotoFiles();
+		await flushPromises();
+
+		expect(wrapper.vm.$route.name).toBe("files-home");
+	});
+
+	it("pindah bucket di halaman Recent tetap di Recent", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/recent",
+		});
+		await wrapper.vm.$nextTick();
+
+		wrapper.vm.changeBucket("other-bucket");
+		await flushPromises();
+
+		expect(wrapper.vm.$route.name).toBe("files-recent");
+		expect(wrapper.vm.$route.params.bucket).toBe("other-bucket");
+	});
+
+	it("pindah bucket di root Files menuju files-home bucket baru", async () => {
+		const wrapper = await mountWithContext(LeftSidebar, {
+			initialRoute: "/my-bucket/files",
+		});
+		await wrapper.vm.$nextTick();
+
+		wrapper.vm.changeBucket("other-bucket");
+		await flushPromises();
+
+		// driveView "files" harus memetakan ke files-home, bukan files-files.
+		expect(wrapper.vm.$route.name).toBe("files-home");
+		expect(wrapper.vm.$route.params.bucket).toBe("other-bucket");
 	});
 
 	it("shows Email nav when emailRouting is enabled", async () => {
