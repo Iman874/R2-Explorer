@@ -18,8 +18,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="icon" type="image/ico" href="favicon.ico">
 
-    <!-- Splash pra-aplikasi. Murni CSS/HTML: tidak ada JavaScript inline,
-         supaya tidak berkedip dan tidak bergantung pada script yang bisa gagal. -->
+    <!-- Splash pra-aplikasi. Murni CSS/HTML: tidak ada JavaScript inline.
+         Disembunyikan otomatis begitu Quasar mengisi #q-app; animasi
+         appSplashHide jadi jaring pengaman bila :has tidak didukung. -->
     <style>
       :root {
         color-scheme: light dark;
@@ -39,6 +40,12 @@
         justify-content: center;
         background: #ffffff;
         z-index: 9999;
+        animation: appSplashHide 0s linear 8s forwards;
+      }
+
+      /* App sudah mount: #q-app tidak kosong lagi, splash tidak diperlukan. */
+      body:has(#q-app:not(:empty)) .app-splash {
+        display: none;
       }
 
       .app-splash__content {
@@ -68,6 +75,14 @@
         }
       }
 
+      @keyframes appSplashHide {
+        to {
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+        }
+      }
+
       @media (prefers-color-scheme: dark) {
         .app-splash {
           background: #131314;
@@ -87,20 +102,18 @@
     </style>
   </head>
   <body>
-    <div id="q-app">
-      <div class="app-splash" aria-hidden="true">
-        <div class="app-splash__content">
-          <svg
-            class="app-splash__logo"
-            viewBox="0 0 48 48"
-            xmlns="http://www.w3.org/2000/svg"
-            focusable="false"
-          >
-            <path fill="#0b57d0" d="M24 4 44 38H34L24 21 14 38H4z" />
-            <path fill="#8ab4f8" d="M28 38h16l-6 10H22z" />
-          </svg>
-          <div class="app-splash__ring"></div>
-        </div>
+    <div class="app-splash" aria-hidden="true">
+      <div class="app-splash__content">
+        <svg
+          class="app-splash__logo"
+          viewBox="0 0 48 48"
+          xmlns="http://www.w3.org/2000/svg"
+          focusable="false"
+        >
+          <path fill="#0b57d0" d="M24 4 44 38H34L24 21 14 38H4z" />
+          <path fill="#8ab4f8" d="M28 38h16l-6 10H22z" />
+        </svg>
+        <div class="app-splash__ring"></div>
       </div>
     </div>
     <!-- quasar:entry-point -->
