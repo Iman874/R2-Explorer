@@ -76,6 +76,19 @@ describe("LoginPage", () => {
 		expect(wrapper.vm.loading).toBe(false);
 	});
 
+	it("requires username and password before calling the API", async () => {
+		const wrapper = await mountWithContext(LoginPage, {
+			initialRoute: "/auth/login",
+		});
+
+		// Form kosong: tidak boleh memanggil jaringan, cukup tampilkan pesan.
+		await wrapper.vm.onSubmit();
+
+		expect(api.get).not.toHaveBeenCalled();
+		expect(wrapper.vm.showError).toBe("Isi username dan password");
+		expect(wrapper.vm.loading).toBe(false);
+	});
+
 	it("sets loading state during submit", async () => {
 		let resolveApi: (value: any) => void;
 		const apiPromise = new Promise((r) => {
@@ -88,6 +101,10 @@ describe("LoginPage", () => {
 		});
 
 		expect(wrapper.vm.loading).toBe(false);
+
+		// onSubmit memvalidasi field kosong lebih dulu, jadi isi form seperti pengguna nyata.
+		wrapper.vm.form.username = "admin";
+		wrapper.vm.form.password = "admin";
 
 		const submitPromise = wrapper.vm.onSubmit();
 		expect(wrapper.vm.loading).toBe(true);

@@ -103,11 +103,26 @@ Dua keluhan pemilik ditutup:
 Test: worker 108 lulus (2 test baru: tanpa `WWW-Authenticate`, header rusak), dashboard
 149 lulus (2 test baru: progress per byte, pembatalan), e2e 53 lulus, build sukses.
 
+## Update - putaran 8 (login bersih tanpa JS lama)
+
+Keluhan "login masih pakai JS, terlihat website lama" ditutup di dua tempat:
+
+- `packages/dashboard/index.html`: loader pra-aplikasi yang dulu disuntik lewat
+  `<script> elem.innerHTML = ...` diganti splash HTML/CSS statis (logo SVG + ring
+  berputar, ikut dark mode dan `prefers-reduced-motion`). Tidak ada JavaScript inline
+  sama sekali; Vue mengosongkan container saat mount sehingga splash hilang sendiri.
+- `packages/dashboard/src/pages/auth/LoginPage.vue`: kartu login dirapikan - label
+  eksplisit di atas input, `form` + `@submit.prevent` (Enter berfungsi, tanpa handler
+  klik ganda), validasi field kosong sebelum memanggil API, pesan error dengan ikon dan
+  `role="alert"`, tombol tampil/sembunyikan password dengan aria-label, serta footer
+  kecil. `authStore` dipanggil di `setup()` agar binding Pinia pasti aktif.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.
 - `pnpm build-dashboard` sukses.
-- Unit test dashboard (149) dan worker (108 lulus, 7 skipped) lulus.
+- Unit test dashboard (150) dan worker (108 lulus, 7 skipped) lulus.
 - `pnpm test:e2e` lulus dalam satu run (53 passed).
-- Audit computed style light/dark di browser terdokumentasi di task6.
+- Audit login di browser: splash terhapus setelah mount, login valid redirect ke `/`,
+  login kosong menampilkan pesan tanpa memanggil API, dark mode `#131314`.
 - Penilaian visual akhir oleh pemilik proyek (agen tidak bisa melihat gambar).

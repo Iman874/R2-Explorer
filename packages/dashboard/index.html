@@ -17,58 +17,92 @@
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
     <link rel="icon" type="image/ico" href="favicon.ico">
+
+    <!-- Splash pra-aplikasi. Murni CSS/HTML: tidak ada JavaScript inline,
+         supaya tidak berkedip dan tidak bergantung pada script yang bisa gagal. -->
     <style>
-      .initialLoading {
+      :root {
+        color-scheme: light dark;
+      }
+
+      html,
+      body {
         margin: 0;
-        padding: 0;
+        height: 100%;
+      }
+
+      .app-splash {
+        position: fixed;
+        inset: 0;
         display: flex;
-        justify-content: center;
         align-items: center;
-        min-height: 100vh;
-        background-color: #ffffff;
-        font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+        justify-content: center;
+        background: #ffffff;
+        z-index: 9999;
       }
 
-      .initialLoading .loading-container {
-        text-align: center;
-        padding: 2rem;
+      .app-splash__content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
       }
 
-      .initialLoading .spinner {
-        width: 48px;
-        height: 48px;
-        border: 4px solid #e8eaed;
-        border-top: 4px solid #0b57d0;
+      .app-splash__logo {
+        width: 64px;
+        height: 64px;
+      }
+
+      .app-splash__ring {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #e8eaed;
+        border-top-color: #0b57d0;
         border-radius: 50%;
-        animation: initialLoadingSpin 0.9s linear infinite;
-        margin: 0 auto 1rem;
+        animation: appSplashSpin 0.85s linear infinite;
       }
 
-      @keyframes initialLoadingSpin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+      @keyframes appSplashSpin {
+        to {
+          transform: rotate(360deg);
+        }
       }
 
-      .initialLoading .loading-text {
-        color: #1f1f1f;
-        font-size: 1.1rem;
-        margin-bottom: 0.5rem;
+      @media (prefers-color-scheme: dark) {
+        .app-splash {
+          background: #131314;
+        }
+
+        .app-splash__ring {
+          border-color: #2a2b2c;
+          border-top-color: #8ab4f8;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .app-splash__ring {
+          animation-duration: 2.4s;
+        }
       }
     </style>
   </head>
   <body>
+    <div id="q-app">
+      <div class="app-splash" aria-hidden="true">
+        <div class="app-splash__content">
+          <svg
+            class="app-splash__logo"
+            viewBox="0 0 48 48"
+            xmlns="http://www.w3.org/2000/svg"
+            focusable="false"
+          >
+            <path fill="#0b57d0" d="M24 4 44 38H34L24 21 14 38H4z" />
+            <path fill="#8ab4f8" d="M28 38h16l-6 10H22z" />
+          </svg>
+          <div class="app-splash__ring"></div>
+        </div>
+      </div>
+    </div>
     <!-- quasar:entry-point -->
   </body>
-
-  <script>
-      var elem = document.getElementById('q-app')
-      elem.innerHTML = `
-<div class="initialLoading">
-  <div class="loading-container" id="loadingContainer">
-    <div class="spinner"></div>
-    <p class="loading-text">Loading R2 Drive</p>
-    <p style="color: #5f6368; font-size: 0.9rem;">Please wait while the application initializes...</p>
-  </div>
-</div>` + elem.innerHTML;
-  </script>
 </html>
