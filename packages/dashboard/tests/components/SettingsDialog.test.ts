@@ -29,6 +29,27 @@ describe("SettingsDialog", () => {
 		expect(text).toContain("About");
 	});
 
+	it("memakai tab General/Account/Users/About dan bisa berpindah", async () => {
+		const wrapper = await mountWithContext(SettingsDialog, {
+			props: { modelValue: true },
+			initialRoute: "/my-bucket/files",
+		});
+
+		const tabs = wrapper.findAll('[role="tab"]');
+		expect(tabs.map((tab) => tab.text())).toEqual([
+			"General",
+			"Account",
+			"Users",
+			"About",
+		]);
+		expect(wrapper.vm.activeTab).toBe("general");
+
+		await tabs[1].trigger("click");
+		expect(wrapper.vm.activeTab).toBe("account");
+		expect(tabs[1].attributes("aria-selected")).toBe("true");
+		expect(tabs[0].attributes("aria-selected")).toBe("false");
+	});
+
 	it("applies and stores dark theme when Dark is chosen", async () => {
 		const wrapper = await mountWithContext(SettingsDialog, {
 			props: { modelValue: true },

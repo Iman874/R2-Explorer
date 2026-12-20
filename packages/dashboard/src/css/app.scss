@@ -188,6 +188,42 @@ a {
   color: var(--drive-text);
 }
 
+/* Tombol berlabel (bukan bulat/ikon) memakai sudut shadcn. */
+.q-btn:not(.q-btn--round):not(.q-btn--fab) {
+  border-radius: var(--drive-radius-sm);
+  font-weight: 500;
+}
+
+.q-separator {
+  background: var(--drive-border-soft);
+}
+
+.q-tooltip {
+  border-radius: var(--drive-radius-sm);
+  font-family: var(--drive-font);
+  font-size: 12px;
+}
+
+/* Tabel (dipakai dialog share dan halaman email) dibuat lebih tenang. */
+.q-table thead tr {
+  background: transparent;
+}
+
+.q-table thead th {
+  color: var(--drive-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.q-table tbody tr {
+  transition: background-color var(--drive-dur) var(--drive-ease);
+}
+
+.q-table tbody tr:hover {
+  background: var(--drive-hover);
+}
+
 // Tombol ikon tanpa latar, gaya Drive.
 .drive-icon-btn {
   color: var(--drive-text-secondary);

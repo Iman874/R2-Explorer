@@ -165,6 +165,16 @@ karena berarti menulis ulang seluruh aplikasi; ini hanya lapisan desain.
 
 Test: dashboard 159 lulus, e2e 53 lulus (selector `.set-card`), build sukses.
 
+## Update - putaran 12 (tab settings + polish global)
+
+- Settings dipecah menjadi tab `General`, `Account`, `Users`, `About` dengan gaya
+  underline shadcn (`role="tablist"`, `role="tab"`, `aria-selected`, panel `role="tabpanel"`).
+  Semua panel memakai `v-show` sehingga isi tetap ada di DOM untuk pencarian dan test.
+- Lapisan global: tombol berlabel bersudut 8px dan tebal 500, separator memakai border
+  lembut, tooltip 8px, tabel dibuat tenang (header 12px muted, hover baris bertransisi).
+
+Test: dashboard 160 lulus (1 test tab baru), e2e 53 lulus, build sukses.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.

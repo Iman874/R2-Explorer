@@ -9,8 +9,32 @@
         <q-btn round flat dense icon="close" aria-label="Close settings" v-close-popup />
       </header>
 
+      <div class="set-tabs" role="tablist" aria-label="Settings sections">
+        <button
+          v-for="tab in tabs"
+          :key="tab.value"
+          type="button"
+          role="tab"
+          class="set-tab"
+          :id="`set-tab-${tab.value}`"
+          :class="{ 'is-active': activeTab === tab.value }"
+          :aria-selected="activeTab === tab.value ? 'true' : 'false'"
+          :aria-controls="`set-panel-${tab.value}`"
+          @click="activeTab = tab.value"
+        >
+          <q-icon :name="tab.icon" size="16px" />
+          <span>{{ tab.label }}</span>
+        </button>
+      </div>
+
       <div class="set-body">
-        <section class="set-section">
+        <section
+          v-show="activeTab === 'general'"
+          id="set-panel-general"
+          class="set-section"
+          role="tabpanel"
+          aria-labelledby="set-tab-general"
+        >
           <div class="set-section-head">
             <h3 class="set-section-title">Appearance</h3>
             <p class="set-section-desc">Tema, tampilan default, dan preferensi daftar file.</p>
@@ -99,7 +123,13 @@
           </div>
         </section>
 
-        <section class="set-section">
+        <section
+          v-show="activeTab === 'account'"
+          id="set-panel-account"
+          class="set-section"
+          role="tabpanel"
+          aria-labelledby="set-tab-account"
+        >
           <div class="set-section-head">
             <h3 class="set-section-title">Account</h3>
             <p class="set-section-desc">Sesi dashboard yang sedang aktif di browser ini.</p>
@@ -120,7 +150,13 @@
           </div>
         </section>
 
-        <section class="set-section">
+        <section
+          v-show="activeTab === 'users'"
+          id="set-panel-users"
+          class="set-section"
+          role="tabpanel"
+          aria-labelledby="set-tab-users"
+        >
           <div class="set-section-head">
             <h3 class="set-section-title">Users</h3>
             <p class="set-section-desc">
@@ -198,7 +234,13 @@
           </div>
         </section>
 
-        <section class="set-section set-section--last">
+        <section
+          v-show="activeTab === 'about'"
+          id="set-panel-about"
+          class="set-section set-section--last"
+          role="tabpanel"
+          aria-labelledby="set-tab-about"
+        >
           <div class="set-section-head">
             <h3 class="set-section-title">About</h3>
           </div>
@@ -233,6 +275,13 @@ export default {
 	data: () => ({
 		themePref: getSavedThemePref(),
 		defaultView: "list",
+		activeTab: "general",
+		tabs: [
+			{ value: "general", label: "General", icon: "tune" },
+			{ value: "account", label: "Account", icon: "person" },
+			{ value: "users", label: "Users", icon: "group" },
+			{ value: "about", label: "About", icon: "info" },
+		],
 		users: [],
 		usersError: "",
 		loadingUsers: false,
@@ -432,14 +481,53 @@ export default {
 }
 
 .set-body {
-  max-height: min(72vh, 640px);
+  max-height: min(66vh, 560px);
   overflow-y: auto;
-  padding: 0 24px;
+  padding: 0 24px 8px;
+}
+
+/* Tab gaya shadcn: underline tipis, label tenang, aksen saat aktif. */
+.set-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--drive-border-soft);
+}
+
+.set-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--drive-text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--drive-dur) var(--drive-ease),
+    background-color var(--drive-dur) var(--drive-ease),
+    border-color var(--drive-dur) var(--drive-ease);
+}
+
+.set-tab:hover {
+  color: var(--drive-text);
+  background: var(--drive-hover);
+}
+
+.set-tab.is-active {
+  color: var(--drive-accent);
+  border-bottom-color: var(--drive-accent);
 }
 
 .set-section {
-  padding: 20px 0;
-  border-bottom: 1px solid var(--drive-border-soft);
+  padding: 20px 0 8px;
+  border-bottom: 0;
 }
 
 .set-section--last {
