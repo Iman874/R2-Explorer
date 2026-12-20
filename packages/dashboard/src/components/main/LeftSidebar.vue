@@ -307,12 +307,20 @@ export default defineComponent({
   font-size: 14px;
   font-weight: 500;
   justify-content: flex-start;
-  box-shadow: var(--drive-shadow-button);
+  box-shadow: var(--drive-elev-1);
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease),
+    transform var(--drive-dur) var(--drive-ease);
 }
 
 .drive-new-btn:hover {
   background: var(--drive-hover);
-  box-shadow: 0 2px 8px rgba(60, 64, 67, 0.28);
+  box-shadow: var(--drive-elev-2);
+}
+
+.drive-new-btn:active {
+  transform: translateY(1px);
 }
 
 .drive-readonly {

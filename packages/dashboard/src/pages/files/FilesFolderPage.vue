@@ -2438,7 +2438,7 @@ export default defineComponent({
   border-bottom: 1px solid transparent;
   cursor: pointer;
   user-select: none;
-  transition: background-color 100ms ease;
+  transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-row:hover {
@@ -2590,7 +2590,7 @@ export default defineComponent({
   flex-direction: column;
   gap: 8px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--drive-radius-card);
   cursor: pointer;
   user-select: none;
 }
@@ -2601,14 +2601,22 @@ export default defineComponent({
   align-items: center;
   justify-content: center;
   aspect-ratio: 16 / 10;
-  border-radius: 12px;
+  border-radius: var(--drive-radius-card);
+  border: 1px solid var(--drive-border-soft);
   background: var(--drive-grid-thumb);
   overflow: hidden;
-  transition: background-color 100ms ease;
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    border-color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease),
+    transform var(--drive-dur) var(--drive-ease);
 }
 
 .drive-grid-card:hover .drive-grid-thumb {
   background: var(--drive-grid-thumb-hover);
+  border-color: transparent;
+  box-shadow: var(--drive-elev-2);
+  transform: translateY(-2px);
 }
 
 .drive-grid-card-selected .drive-grid-thumb {

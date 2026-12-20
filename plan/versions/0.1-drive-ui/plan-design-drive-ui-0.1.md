@@ -134,6 +134,21 @@ Keluhan "login masih pakai JS, terlihat website lama" ditutup di dua tempat:
 Test: worker 113 lulus (5 test folder share baru), dashboard 159 lulus (3 test UI baru),
 e2e 53 lulus, build sukses.
 
+## Update - putaran 10 (modernisasi tampilan)
+
+Keluhan "UI terlalu kaku" dijawab dengan lapisan desain, bukan ganti framework:
+
+- Token baru: skala radius (8/12/20), elevasi berlapis (elev-1/2/3), border lembut,
+  permukaan translusen, kurva gerak `--drive-ease` dan durasi `--drive-dur`.
+- Topbar memakai `backdrop-filter: blur(12px)` dengan latar translusen (light dan dark).
+- Item navigasi 40px dengan sudut 12px; tombol New punya elevasi dan animasi tekan.
+- Grid tile: sudut 16px, border lembut, angkat 2px + elevasi saat hover.
+- Menu, dialog, input, notifikasi, dan tombol memakai radius/elevasi baru dengan
+  transisi 160ms; ditambah cincin fokus `:focus-visible` untuk navigasi keyboard.
+
+Terverifikasi lewat computed style (light dan dark): nav 40px/12px, header blur 12px,
+grid 16px, token dark benar. Unit 159, e2e 53, build sukses.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.

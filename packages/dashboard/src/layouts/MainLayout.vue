@@ -53,10 +53,11 @@ export default {
 
 <style scoped>
 .drive-header {
-  background: var(--drive-surface);
+  background: var(--drive-surface-translucent);
   color: var(--drive-text);
   box-shadow: none;
-  border-bottom: 1px solid var(--drive-border);
+  border-bottom: 1px solid var(--drive-border-soft);
+  backdrop-filter: saturate(180%) blur(12px);
 }
 
 .drive-drawer {

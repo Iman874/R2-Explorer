@@ -15,6 +15,17 @@
   --drive-danger: #d93025;
   --drive-radius-card: 16px;
   --drive-radius-pill: 999px;
+  /* Skala radius dan elevasi baru: sudut lebih lembut, bayangan berlapis. */
+  --drive-radius-sm: 8px;
+  --drive-radius-md: 12px;
+  --drive-radius-lg: 20px;
+  --drive-elev-1: 0 1px 2px rgba(60, 64, 67, 0.08), 0 1px 3px rgba(60, 64, 67, 0.1);
+  --drive-elev-2: 0 2px 6px rgba(60, 64, 67, 0.12), 0 1px 2px rgba(60, 64, 67, 0.08);
+  --drive-elev-3: 0 8px 24px rgba(60, 64, 67, 0.16), 0 2px 6px rgba(60, 64, 67, 0.08);
+  --drive-border-soft: rgba(60, 64, 67, 0.12);
+  --drive-surface-translucent: rgba(255, 255, 255, 0.85);
+  --drive-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --drive-dur: 160ms;
   --drive-font: Roboto, Arial, Helvetica, sans-serif;
   --drive-shadow-menu: 0 4px 16px rgba(60, 64, 67, 0.18);
   --drive-shadow-button: 0 1px 3px rgba(60, 64, 67, 0.24);
@@ -64,6 +75,11 @@
   --drive-warning-bg: #4a3200;
   --drive-warning-text: #fdd663;
   --drive-code-bg: #2a2b2c;
+  --drive-elev-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --drive-elev-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --drive-elev-3: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --drive-border-soft: rgba(255, 255, 255, 0.1);
+  --drive-surface-translucent: rgba(19, 19, 20, 0.85);
 }
 
 // Aksen-kuat tetap dipakai di latar accent-weak; pada dark mode teks accent-weak
@@ -98,6 +114,17 @@ body {
   color: var(--drive-text);
   background: var(--drive-surface);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--drive-accent-soft);
+}
+
+/* Cincin fokus konsisten untuk navigasi keyboard. */
+:focus-visible {
+  outline: 2px solid var(--drive-accent);
+  outline-offset: 2px;
 }
 
 a {
@@ -112,6 +139,10 @@ a {
   text-transform: none;
   letter-spacing: 0;
   font-family: var(--drive-font);
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease),
+    transform var(--drive-dur) var(--drive-ease);
 }
 
 .q-item {
@@ -120,32 +151,36 @@ a {
 }
 
 .q-menu {
-  border-radius: 8px;
+  border-radius: var(--drive-radius-md);
   padding: 8px 0;
-  box-shadow: var(--drive-shadow-menu);
+  border: 1px solid var(--drive-border-soft);
+  box-shadow: var(--drive-elev-2);
 }
 
 .q-menu .q-item {
-  min-height: 36px;
+  min-height: 38px;
   padding: 6px 16px;
   font-size: 14px;
+  transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
 .q-dialog .q-card {
-  border-radius: 24px;
-  box-shadow: 0 8px 32px rgba(60, 64, 67, 0.22);
+  border-radius: var(--drive-radius-lg);
+  box-shadow: var(--drive-elev-3);
 }
 
 .q-field--outlined .q-field__control {
-  border-radius: 4px;
+  border-radius: 10px;
+  transition: box-shadow var(--drive-dur) var(--drive-ease);
 }
 
 .q-field--filled .q-field__control {
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--drive-radius-sm) var(--drive-radius-sm) 0 0;
 }
 
 .q-notification {
-  border-radius: 8px;
+  border-radius: var(--drive-radius-md);
+  box-shadow: var(--drive-elev-2);
   font-family: var(--drive-font);
 }
 
@@ -157,9 +192,14 @@ a {
 .drive-icon-btn {
   color: var(--drive-text-secondary);
   border-radius: var(--drive-radius-pill);
+  transition: background-color var(--drive-dur) var(--drive-ease);
 
   &:hover {
     background: var(--drive-hover);
+  }
+
+  &:active {
+    transform: scale(0.94);
   }
 }
 
@@ -168,19 +208,22 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 36px;
+  height: 40px;
   padding: 0 16px;
-  margin: 0 8px;
-  border-radius: var(--drive-radius-pill);
+  margin: 2px 8px;
+  border-radius: var(--drive-radius-md);
   color: var(--drive-text);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: background-color 120ms ease;
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    color var(--drive-dur) var(--drive-ease);
 
   .q-icon {
     color: var(--drive-text-secondary);
+    transition: color var(--drive-dur) var(--drive-ease);
   }
 
   &:hover {
