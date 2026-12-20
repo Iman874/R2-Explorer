@@ -57,13 +57,24 @@ export class CreateShareLink extends OpenAPIRoute {
 		}
 
 		const key = decodeURIComponent(escape(atob(data.params.key)));
+		const isFolder = key.endsWith("/");
 
-		// Verify the file exists
-		const fileExists = await bucket.head(key);
-		if (!fileExists) {
-			throw new HTTPException(404, {
-				message: `File not found: ${key}`,
-			});
+		if (isFolder) {
+			// Folder bukan object, jadi keberadaannya diverifikasi lewat prefix listing.
+			const listing = await bucket.list({ prefix: key, limit: 1 });
+			if (!listing.objects.length) {
+				throw new HTTPException(404, {
+					message: `Folder not found or empty: ${key}`,
+				});
+			}
+		} else {
+			// Verify the file exists
+			const fileExists = await bucket.head(key);
+			if (!fileExists) {
+				throw new HTTPException(404, {
+					message: `File not found: ${key}`,
+				});
+			}
 		}
 
 		// Generate unique share ID
@@ -108,6 +119,7 @@ export class CreateShareLink extends OpenAPIRoute {
 		const shareMetadata: ShareMetadata = {
 			bucket: bucketName,
 			key: key,
+			isFolder,
 			expiresAt: expiresAt,
 			passwordHash: passwordHash,
 			maxDownloads: data.body.maxDownloads,

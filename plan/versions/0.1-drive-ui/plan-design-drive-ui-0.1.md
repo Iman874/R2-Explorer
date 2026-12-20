@@ -117,6 +117,23 @@ Keluhan "login masih pakai JS, terlihat website lama" ditutup di dua tempat:
   `role="alert"`, tombol tampil/sembunyikan password dengan aria-label, serta footer
   kecil. `authStore` dipanggil di `setup()` agar binding Pinia pasti aktif.
 
+## Update - putaran 9 (ikon hover + share folder)
+
+- Ikon/thumbnail baris tidak lagi hilang saat hover. Penyebab: CSS menyembunyikan
+  `.drive-row-thumb` ketika `.drive-check-wrap` muncul. Sekarang checkbox memesan ruang
+  tetap dengan `visibility`, jadi ikon tetap tampil 24px dan nama file tidak bergeser.
+- Share link folder (eksternal):
+  - `createShareLink` menerima key folder (berakhiran "/"), memverifikasi prefix lewat
+    `bucket.list`, dan menyimpan `isFolder: true` di metadata.
+  - `GET /share/:id` untuk folder mengembalikan halaman HTML daftar file (tanpa script,
+    nama di-escape). `?path=` mengunduh satu file di dalam folder; `..` ditolak 400.
+  - Password, expiry, dan max downloads tetap berlaku; hitungan unduhan bertambah per file.
+  - UI: context menu dan panel detail menampilkan "Share folder link" untuk folder,
+    dialog berjudul "Share Folder" dengan penjelasan singkat.
+
+Test: worker 113 lulus (5 test folder share baru), dashboard 159 lulus (3 test UI baru),
+e2e 53 lulus, build sukses.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.

@@ -48,10 +48,10 @@
 
     <q-separator class="q-my-xs" />
 
-    <q-item clickable v-close-popup @click="createShareLink" v-if="prop.row.type === 'file' && !isTrashView">
+    <q-item clickable v-close-popup @click="createShareLink" v-if="!isTrashView">
       <q-item-section avatar><q-icon name="share" size="20px" /></q-item-section>
       <q-item-section>
-        <q-item-label>Create Share Link</q-item-label>
+        <q-item-label>{{ prop.row.type === "folder" ? "Share folder link" : "Create Share Link" }}</q-item-label>
         <q-item-label caption>Public link with optional password</q-item-label>
       </q-item-section>
     </q-item>

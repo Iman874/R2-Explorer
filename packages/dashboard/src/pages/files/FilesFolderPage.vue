@@ -475,9 +475,8 @@
                   @click="downloadRows([detailsRow])"
                 />
                 <q-btn
-                  v-if="detailsRow.type === 'file'"
                   flat no-caps icon="share"
-                  label="Share"
+                  :label="detailsRow.type === 'folder' ? 'Share folder' : 'Share'"
                   @click="$refs.shareFile.openCreateShare(detailsRow)"
                 />
                 <q-btn
@@ -2499,20 +2498,18 @@ export default defineComponent({
   justify-content: center;
 }
 
+/* Checkbox memesan ruang tetap (visibility) supaya ikon/thumbnail tidak hilang
+   dan nama file tidak bergeser saat kursor masuk. */
 .drive-check-wrap {
-  display: none;
+  display: flex;
   align-items: center;
   margin-right: 4px;
+  visibility: hidden;
 }
 
 .drive-row:hover .drive-check-wrap,
 .drive-row-selected .drive-check-wrap {
-  display: flex;
-}
-
-.drive-row:hover .drive-row-thumb,
-.drive-row-selected .drive-row-thumb {
-  display: none;
+  visibility: visible;
 }
 
 .drive-row-thumb {

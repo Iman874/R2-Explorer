@@ -4,11 +4,16 @@
     <q-card style="min-width: 500px;">
       <q-card-section class="row items-center">
         <q-avatar icon="share" color="blue" text-color="white" />
-        <span class="q-ml-sm text-h6">Share File</span>
+        <span class="q-ml-sm text-h6">{{ isFolder ? "Share Folder" : "Share File" }}</span>
       </q-card-section>
 
       <q-card-section v-if="row">
-        <div class="text-subtitle2 q-mb-sm">File: <code>{{ row.name }}</code></div>
+        <div class="text-subtitle2 q-mb-sm">
+          {{ isFolder ? "Folder" : "File" }}: <code>{{ row.name }}</code>
+        </div>
+        <div v-if="isFolder" class="text-caption text-grey-7 q-mb-md">
+          Anyone with the link can browse this folder and download its files individually.
+        </div>
 
         <div class="q-mb-md">
           <div class="text-subtitle2 q-mb-sm">People with access</div>
@@ -477,6 +482,10 @@ export default defineComponent({
 	computed: {
 		selectedBucket: function () {
 			return this.$route.params.bucket;
+		},
+		// Folder dapat dibagikan sebagai daftar file publik, bukan sebagai object tunggal.
+		isFolder: function () {
+			return this.row?.type === "folder";
 		},
 	},
 	setup() {

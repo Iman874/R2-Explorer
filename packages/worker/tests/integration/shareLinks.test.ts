@@ -186,6 +186,38 @@ describe("Share Links Endpoints", () => {
 			expect(metadata.key).toBe(testFileName);
 			expect(metadata.currentDownloads).toBe(0);
 		});
+
+		it("membuat share link untuk folder dan menandainya isFolder", async () => {
+			await MY_TEST_BUCKET_1.put("docs/a.txt", "alpha");
+			await MY_TEST_BUCKET_1.put("docs/b.txt", "beta");
+
+			const request = createTestRequest(
+				`/api/buckets/MY_TEST_BUCKET_1/${btoa("docs/")}/share`,
+				"POST",
+				{},
+			);
+			const response = await app.fetch(request, env, createExecutionContext());
+			expect(response.status).toBe(200);
+
+			const body = (await response.json()) as { shareId: string };
+			const stored = await MY_TEST_BUCKET_1.get(
+				`.r2-explorer/sharable-links/${body.shareId}.json`,
+			);
+			const metadata = JSON.parse((await stored?.text()) || "{}");
+
+			expect(metadata.isFolder).toBe(true);
+			expect(metadata.key).toBe("docs/");
+		});
+
+		it("menolak share link folder yang kosong atau tidak ada", async () => {
+			const request = createTestRequest(
+				`/api/buckets/MY_TEST_BUCKET_1/${btoa("empty-folder/")}/share`,
+				"POST",
+				{},
+			);
+			const response = await app.fetch(request, env, createExecutionContext());
+			expect(response.status).toBe(404);
+		});
 	});
 
 	describe("Access Share Link (GET /share/:shareId)", () => {
@@ -217,6 +249,97 @@ describe("Share Links Endpoints", () => {
 			expect(response.headers.get("Content-Disposition")).toContain(
 				testFileName,
 			);
+		});
+
+		it("menampilkan halaman daftar file untuk share folder", async () => {
+			await MY_TEST_BUCKET_1.put("shared/x.txt", "x-content");
+			await MY_TEST_BUCKET_1.put("shared/y.txt", "y-content");
+
+			const createResponse = await app.fetch(
+				createTestRequest(
+					`/api/buckets/MY_TEST_BUCKET_1/${btoa("shared/")}/share`,
+					"POST",
+					{},
+				),
+				env,
+				createExecutionContext(),
+			);
+			const { shareId: folderShareId } = (await createResponse.json()) as {
+				shareId: string;
+			};
+
+			const response = await app.fetch(
+				new Request(`http://localhost/share/${folderShareId}`, {
+					method: "GET",
+				}),
+				env,
+				createExecutionContext(),
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.headers.get("content-type")).toContain("text/html");
+			const html = await response.text();
+			expect(html).toContain("x.txt");
+			expect(html).toContain("y.txt");
+			expect(html).toContain("?path=");
+		});
+
+		it("mengunduh satu file dari share folder lewat query path", async () => {
+			await MY_TEST_BUCKET_1.put("shared/nested/z.txt", "z-content");
+
+			const createResponse = await app.fetch(
+				createTestRequest(
+					`/api/buckets/MY_TEST_BUCKET_1/${btoa("shared/")}/share`,
+					"POST",
+					{},
+				),
+				env,
+				createExecutionContext(),
+			);
+			const { shareId: folderShareId } = (await createResponse.json()) as {
+				shareId: string;
+			};
+
+			const response = await app.fetch(
+				new Request(
+					`http://localhost/share/${folderShareId}?path=${encodeURIComponent("nested/z.txt")}`,
+					{ method: "GET" },
+				),
+				env,
+				createExecutionContext(),
+			);
+
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe("z-content");
+			expect(response.headers.get("Content-Disposition")).toContain("z.txt");
+		});
+
+		it("menolak path traversal pada share folder", async () => {
+			await MY_TEST_BUCKET_1.put("shared/inside.txt", "inside");
+
+			const createResponse = await app.fetch(
+				createTestRequest(
+					`/api/buckets/MY_TEST_BUCKET_1/${btoa("shared/")}/share`,
+					"POST",
+					{},
+				),
+				env,
+				createExecutionContext(),
+			);
+			const { shareId: folderShareId } = (await createResponse.json()) as {
+				shareId: string;
+			};
+
+			const response = await app.fetch(
+				new Request(
+					`http://localhost/share/${folderShareId}?path=${encodeURIComponent("../test-file.txt")}`,
+					{ method: "GET" },
+				),
+				env,
+				createExecutionContext(),
+			);
+
+			expect(response.status).toBe(400);
 		});
 
 		it.skip("should increment download counter on access", async () => {

@@ -28,6 +28,8 @@ export type R2ExplorerConfig = {
 export type ShareMetadata = {
 	bucket: string;
 	key: string;
+	// true bila key adalah prefix folder (berakhiran "/") yang dibagikan sebagai daftar file.
+	isFolder?: boolean;
 	expiresAt?: number;
 	passwordHash?: string;
 	maxDownloads?: number;

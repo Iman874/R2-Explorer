@@ -14,6 +14,42 @@ describe("ShareFile permissions", () => {
 		vi.clearAllMocks();
 	});
 
+	it("menampilkan mode folder saat membagikan folder", async () => {
+		vi.mocked(api.get).mockResolvedValue({ data: { permissions: [] } } as any);
+
+		const wrapper = await mountWithContext(ShareFile, {
+			initialRoute: "/my-bucket/files",
+		});
+
+		wrapper.vm.openCreateShare({
+			key: "photos/",
+			name: "photos/",
+			type: "folder",
+		});
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(wrapper.vm.isFolder).toBe(true);
+		const text = wrapper.text();
+		expect(text).toContain("Share Folder");
+		expect(text).toContain("browse this folder");
+	});
+
+	it("menampilkan mode file untuk file biasa", async () => {
+		vi.mocked(api.get).mockResolvedValue({ data: { permissions: [] } } as any);
+
+		const wrapper = await mountWithContext(ShareFile, {
+			initialRoute: "/my-bucket/files",
+		});
+
+		wrapper.vm.openCreateShare(row);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(wrapper.vm.isFolder).toBe(false);
+		expect(wrapper.text()).toContain("Share File");
+	});
+
 	it("loads people with access when opening share dialog", async () => {
 		vi.mocked(api.get).mockResolvedValue({
 			data: { permissions: [{ username: "bob" }] },

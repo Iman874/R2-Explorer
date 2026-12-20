@@ -56,7 +56,8 @@ describe("FileContextMenu", () => {
 		expect(text).toContain("Download as ZIP");
 		expect(text).not.toContain("Rename");
 		expect(text).not.toContain("Update Metadata");
-		expect(text).not.toContain("Create Share Link");
+		// Folder sekarang bisa dibagikan sebagai daftar file publik.
+		expect(text).toContain("Share folder link");
 	});
 
 	it("shows Copy Public URL when bucket has publicUrl", async () => {
