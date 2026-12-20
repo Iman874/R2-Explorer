@@ -1,165 +1,217 @@
 <template>
   <q-dialog v-model="open">
-    <q-card class="drive-settings-card">
-      <q-card-section class="row items-center">
-        <div class="drive-settings-title">Settings</div>
-        <q-space />
-        <q-btn round flat dense icon="close" v-close-popup />
-      </q-card-section>
+    <q-card class="set-card">
+      <header class="set-header">
+        <div>
+          <h2 class="set-title">Settings</h2>
+          <p class="set-subtitle">Kelola tampilan, akun, dan akses pengguna.</p>
+        </div>
+        <q-btn round flat dense icon="close" aria-label="Close settings" v-close-popup />
+      </header>
 
-      <q-card-section class="drive-settings-body">
-        <div class="drive-settings-section">
-          <div class="drive-settings-label">Appearance</div>
-          <div class="drive-settings-row">
-            <span>Theme</span>
-            <div class="drive-choice-group">
-              <div
+      <div class="set-body">
+        <section class="set-section">
+          <div class="set-section-head">
+            <h3 class="set-section-title">Appearance</h3>
+            <p class="set-section-desc">Tema, tampilan default, dan preferensi daftar file.</p>
+          </div>
+
+          <div class="set-row">
+            <div class="set-row-text">
+              <span class="set-label">Theme</span>
+              <span class="set-desc">Ikuti sistem atau pilih manual.</span>
+            </div>
+            <div class="set-segmented" role="radiogroup" aria-label="Theme">
+              <button
                 v-for="option in themeOptions"
                 :key="option.value"
-                class="drive-choice"
-                :class="{ 'drive-choice-active': themePref === option.value }"
+                type="button"
+                role="radio"
+                class="set-segment"
+                :class="{ 'is-active': themePref === option.value }"
+                :aria-checked="themePref === option.value ? 'true' : 'false'"
                 @click="setTheme(option.value)"
               >
-                <q-icon :name="option.icon" size="16px" />
-                {{ option.label }}
-              </div>
+                <q-icon :name="option.icon" size="15px" />
+                <span>{{ option.label }}</span>
+              </button>
             </div>
           </div>
-          <div class="drive-settings-row">
-            <span>Default view</span>
-            <div class="drive-choice-group">
-              <div
+
+          <div class="set-row">
+            <div class="set-row-text">
+              <span class="set-label">Default view</span>
+              <span class="set-desc">Tampilan saat membuka folder.</span>
+            </div>
+            <div class="set-segmented" role="radiogroup" aria-label="Default view">
+              <button
                 v-for="option in viewOptions"
                 :key="option.value"
-                class="drive-choice"
-                :class="{ 'drive-choice-active': defaultView === option.value }"
+                type="button"
+                role="radio"
+                class="set-segment"
+                :class="{ 'is-active': defaultView === option.value }"
+                :aria-checked="defaultView === option.value ? 'true' : 'false'"
                 @click="setDefaultView(option.value)"
               >
-                <q-icon :name="option.icon" size="16px" />
-                {{ option.label }}
-              </div>
+                <q-icon :name="option.icon" size="15px" />
+                <span>{{ option.label }}</span>
+              </button>
             </div>
           </div>
-          <div class="drive-settings-row">
-            <span>Show hidden files</span>
-            <q-toggle
-              :model-value="mainStore.showHiddenFiles"
-              color="primary"
-              @update:model-value="setHiddenFiles"
-            />
-          </div>
-          <div class="drive-settings-row">
-            <span>Storage quota (GB)</span>
-            <q-input
-              :model-value="mainStore.quotaGb"
-              dense
-              outlined
-              type="number"
-              min="0"
-              class="drive-quota-input"
-              hint="0 = hide quota"
-              @update:model-value="mainStore.setQuotaGb"
-            />
-          </div>
-        </div>
 
-        <div class="drive-settings-section">
-          <div class="drive-settings-label">Account</div>
-          <div class="drive-settings-row">
-            <span class="drive-settings-account">
-              <q-icon name="account_circle" size="20px" class="q-mr-sm" />
-              {{ username }}
-            </span>
-            <span class="drive-settings-muted">{{ mainStore.auth?.type || "signed in" }}</span>
-          </div>
-          <div class="drive-settings-row">
-            <span>Sign out of this browser</span>
-            <q-btn flat no-caps dense color="negative" icon="logout" label="Sign out" @click="logout" />
-          </div>
-        </div>
-
-        <div class="drive-settings-section">
-          <div class="drive-settings-label">Users</div>
-          <div class="drive-settings-hint">
-            Extra accounts stored in this app. The deploy config account always stays admin.
+          <div class="set-row">
+            <div class="set-row-text">
+              <span class="set-label">Show hidden files</span>
+              <span class="set-desc">Tampilkan object berawalan titik.</span>
+            </div>
+            <button
+              type="button"
+              class="set-switch"
+              :class="{ 'is-on': mainStore.showHiddenFiles }"
+              role="switch"
+              :aria-checked="mainStore.showHiddenFiles ? 'true' : 'false'"
+              aria-label="Show hidden files"
+              @click="setHiddenFiles(!mainStore.showHiddenFiles)"
+            >
+              <span class="set-switch-thumb" />
+            </button>
           </div>
 
-          <div v-if="usersError" class="drive-settings-error">{{ usersError }}</div>
+          <div class="set-row">
+            <div class="set-row-text">
+              <span class="set-label">Storage quota</span>
+              <span class="set-desc">Batas tampilan progress. 0 = sembunyikan.</span>
+            </div>
+            <div class="set-quota">
+              <q-input
+                :model-value="mainStore.quotaGb"
+                type="number"
+                min="0"
+                dense
+                outlined
+                hide-bottom-space
+                input-class="set-quota-input"
+                @update:model-value="mainStore.setQuotaGb"
+              />
+              <span class="set-quota-unit">GB</span>
+            </div>
+          </div>
+        </section>
 
-          <div v-for="user in users" :key="user.username" class="drive-settings-row">
-            <span class="drive-settings-account">
-              <q-icon name="person" size="20px" class="q-mr-sm" />
-              {{ user.username }}
-            </span>
-            <span class="drive-user-actions">
-              <span class="drive-user-role">{{ user.role }}</span>
-              <q-btn
-                round flat dense
-                size="sm"
-                icon="delete"
-                color="negative"
-                :disable="loadingUsers"
+        <section class="set-section">
+          <div class="set-section-head">
+            <h3 class="set-section-title">Account</h3>
+            <p class="set-section-desc">Sesi dashboard yang sedang aktif di browser ini.</p>
+          </div>
+
+          <div class="set-row">
+            <div class="set-account">
+              <span class="set-avatar">{{ initials(username) }}</span>
+              <div class="set-row-text">
+                <span class="set-label">{{ username }}</span>
+                <span class="set-desc">{{ mainStore.auth?.type || "signed in" }}</span>
+              </div>
+            </div>
+            <button type="button" class="set-button set-button--danger" @click="logout">
+              <q-icon name="logout" size="16px" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="set-section">
+          <div class="set-section-head">
+            <h3 class="set-section-title">Users</h3>
+            <p class="set-section-desc">
+              Akun tambahan di aplikasi ini. Akun dari config deploy selalu admin.
+            </p>
+          </div>
+
+          <div v-if="usersError" class="set-alert" role="alert">{{ usersError }}</div>
+
+          <ul class="set-user-list">
+            <li v-for="user in users" :key="user.username" class="set-user">
+              <span class="set-avatar set-avatar--sm">{{ initials(user.username) }}</span>
+              <span class="set-user-name">{{ user.username }}</span>
+              <span class="set-badge">{{ user.role }}</span>
+              <button
+                type="button"
+                class="set-icon-button"
+                :disabled="loadingUsers"
+                :aria-label="`Delete user ${user.username}`"
                 @click="removeUser(user)"
               >
-                <q-tooltip>Delete user</q-tooltip>
-              </q-btn>
-            </span>
-          </div>
+                <q-icon name="delete" size="18px" />
+              </button>
+            </li>
+            <li v-if="!users.length && !loadingUsers" class="set-empty">
+              Belum ada akun tambahan.
+            </li>
+          </ul>
 
-          <div v-if="!users.length && !loadingUsers" class="drive-settings-muted q-mb-sm">
-            No extra users yet.
-          </div>
-
-          <div class="drive-user-form">
-            <q-input v-model="newUser.username" dense outlined placeholder="Username" />
+          <div class="set-form">
+            <q-input v-model="newUser.username" dense outlined hide-bottom-space placeholder="Username" />
             <q-input
               v-model="newUser.password"
               dense
               outlined
+              hide-bottom-space
               :type="showNewPassword ? 'text' : 'password'"
-              placeholder="Password (min 6 chars)"
+              placeholder="Password (min 6 karakter)"
             >
               <template v-slot:append>
-                <q-icon
-                  :name="showNewPassword ? 'visibility' : 'visibility_off'"
-                  class="cursor-pointer"
+                <q-btn
+                  flat
+                  dense
+                  round
+                  size="sm"
+                  :icon="showNewPassword ? 'visibility' : 'visibility_off'"
+                  :aria-label="showNewPassword ? 'Sembunyikan password' : 'Tampilkan password'"
                   @click="showNewPassword = !showNewPassword"
                 />
               </template>
             </q-input>
-            <q-select
-              v-model="newUser.role"
-              dense
-              outlined
-              :options="roleOptions"
-              option-label="label"
-              option-value="value"
-              emit-value
-              map-options
-            />
-            <q-btn
-              no-caps
-              unelevated
-              color="primary"
-              label="Add user"
-              :loading="savingUser"
+            <div class="set-segmented set-segmented--sm" role="radiogroup" aria-label="Role">
+              <button
+                v-for="option in roleOptions"
+                :key="option.value"
+                type="button"
+                role="radio"
+                class="set-segment"
+                :class="{ 'is-active': newUser.role === option.value }"
+                :aria-checked="newUser.role === option.value ? 'true' : 'false'"
+                @click="newUser.role = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+            <button
+              type="button"
+              class="set-button set-button--primary"
+              :disabled="savingUser"
               @click="addUser"
-            />
+            >
+              <q-icon v-if="savingUser" name="hourglass_top" size="16px" />
+              <span>{{ savingUser ? "Adding..." : "Add user" }}</span>
+            </button>
           </div>
-        </div>
+        </section>
 
-        <div class="drive-settings-section">
-          <div class="drive-settings-label">About</div>
-          <div class="drive-settings-row">
-            <span>R2 Drive</span>
-            <span class="drive-settings-muted">v{{ mainStore.version }}</span>
+        <section class="set-section set-section--last">
+          <div class="set-section-head">
+            <h3 class="set-section-title">About</h3>
           </div>
-          <div class="drive-settings-row">
-            <span>Built on R2-Explorer</span>
+          <div class="set-row">
+            <span class="set-label">R2 Drive</span>
+            <span class="set-desc">v{{ mainStore.version }}</span>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Built on R2-Explorer</span>
             <a href="https://r2explorer.com" target="_blank" rel="noopener">r2explorer.com</a>
           </div>
-        </div>
-      </q-card-section>
+        </section>
+      </div>
     </q-card>
   </q-dialog>
 </template>
@@ -215,6 +267,15 @@ export default {
 		},
 	},
 	methods: {
+		/** Inisial untuk avatar bulat; jatuh ke "?" bila nama kosong. */
+		initials: function (name) {
+			const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+			if (!parts.length) return "?";
+			return parts
+				.slice(0, 2)
+				.map((part) => part[0].toUpperCase())
+				.join("");
+		},
 		setTheme: function (pref) {
 			this.themePref = pref;
 			applyThemePref(pref, this.q);
@@ -337,126 +398,370 @@ export default {
 </script>
 
 <style scoped>
-.drive-settings-card {
-  width: 560px;
-  max-width: 92vw;
-}
-
-.drive-settings-title {
-  font-size: 20px;
-  font-weight: 500;
+/* Kartu dialog mengikuti proporsi shadcn: header tenang, konten bergaris tipis. */
+.set-card {
+  width: 640px;
+  max-width: 94vw;
+  background: var(--drive-surface);
   color: var(--drive-text);
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-lg);
+  overflow: hidden;
 }
 
-.drive-settings-body {
-  padding-top: 0;
+.set-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--drive-border-soft);
 }
 
-.drive-settings-section {
-  padding: 8px 0 16px;
-  border-bottom: 1px solid var(--drive-border);
+.set-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.drive-settings-section:last-child {
-  border-bottom: 0;
-}
-
-.drive-settings-label {
-  margin: 8px 0 12px;
+.set-subtitle {
+  margin: 4px 0 0;
   font-size: 13px;
-  font-weight: 500;
   color: var(--drive-text-muted);
 }
 
-.drive-settings-row {
+.set-body {
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  padding: 0 24px;
+}
+
+.set-section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--drive-border-soft);
+}
+
+.set-section--last {
+  border-bottom: 0;
+}
+
+.set-section-head {
+  margin-bottom: 8px;
+}
+
+.set-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.set-section-desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
+.set-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 40px;
+  gap: 20px;
+  padding: 10px 0;
+}
+
+.set-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.set-label {
   font-size: 14px;
   color: var(--drive-text);
 }
 
-.drive-settings-muted {
-  font-size: 13px;
-  color: var(--drive-text-muted);
-}
-
-.drive-settings-hint {
-  margin-bottom: 8px;
+.set-desc {
   font-size: 12px;
   color: var(--drive-text-muted);
 }
 
-.drive-settings-error {
-  margin-bottom: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--drive-danger-bg);
-  color: var(--drive-danger-text);
-  font-size: 13px;
-}
-
-.drive-user-actions {
+/* Segmented control: wadah abu, item aktif seperti kartu kecil. */
+.set-segmented {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.drive-user-role {
-  padding: 2px 10px;
-  border-radius: var(--drive-radius-pill);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--drive-radius-sm);
   background: var(--drive-hover);
-  font-size: 12px;
-  color: var(--drive-text-secondary);
-  text-transform: capitalize;
 }
 
-.drive-user-form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 8px;
+.set-segmented--sm {
+  justify-self: start;
 }
 
-.drive-quota-input {
-  width: 110px;
-}
-
-.drive-settings-account {
-  display: inline-flex;
-  align-items: center;
-}
-
-.drive-choice-group {
-  display: flex;
-  gap: 4px;
-}
-
-.drive-choice {
+.set-segment {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--drive-border);
-  border-radius: var(--drive-radius-pill);
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--drive-text-secondary);
+  font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  user-select: none;
-  transition: background-color 100ms ease, border-color 100ms ease;
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease);
 }
 
-.drive-choice:hover {
+.set-segment:hover {
+  color: var(--drive-text);
+}
+
+.set-segment.is-active {
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: var(--drive-elev-1);
+}
+
+/* Switch kustom 36x20 dengan thumb 16. */
+.set-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--drive-border);
+  cursor: pointer;
+  transition: background-color var(--drive-dur) var(--drive-ease);
+}
+
+.set-switch.is-on {
+  background: var(--drive-accent-fill);
+}
+
+.set-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: var(--drive-elev-1);
+  transition: transform var(--drive-dur) var(--drive-ease);
+}
+
+.set-switch.is-on .set-switch-thumb {
+  transform: translateX(16px);
+}
+
+.set-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.set-quota :deep(.q-field) {
+  width: 92px;
+}
+
+.set-quota :deep(.q-field__control) {
+  height: 34px;
+  min-height: 34px;
+}
+
+.set-quota-input {
+  text-align: right;
+}
+
+.set-quota-unit {
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
+.set-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.set-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--drive-accent-weak);
+  color: var(--drive-on-accent-weak);
+  font-size: 12px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.set-avatar--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.set-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--drive-radius-sm);
+  border: 1px solid var(--drive-border-soft);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    border-color var(--drive-dur) var(--drive-ease),
+    transform var(--drive-dur) var(--drive-ease);
+}
+
+.set-button:hover {
   background: var(--drive-hover);
 }
 
-.drive-choice-active {
-  background: var(--drive-accent-weak);
-  border-color: var(--drive-accent-weak);
-  color: var(--drive-on-accent-weak);
-  font-weight: 500;
+.set-button:active {
+  transform: translateY(1px);
+}
+
+.set-button--primary {
+  border-color: transparent;
+  background: var(--drive-accent-fill);
+  color: var(--drive-on-accent-fill);
+}
+
+.set-button--primary:hover {
+  background: var(--drive-accent-fill);
+  filter: brightness(1.05);
+}
+
+.set-button--danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--drive-danger);
+}
+
+.set-button--danger:hover {
+  background: var(--drive-danger-bg);
+}
+
+.set-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.set-user-list {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+}
+
+.set-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--drive-border-soft);
+}
+
+.set-user:last-child {
+  border-bottom: 0;
+}
+
+.set-user-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--drive-hover);
+  color: var(--drive-text-secondary);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.set-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--drive-radius-sm);
+  background: transparent;
+  color: var(--drive-text-muted);
+  cursor: pointer;
+  transition: background-color var(--drive-dur) var(--drive-ease);
+}
+
+.set-icon-button:hover {
+  background: var(--drive-danger-bg);
+  color: var(--drive-danger);
+}
+
+.set-empty {
+  padding: 12px 0;
+  font-size: 13px;
+  color: var(--drive-text-muted);
+}
+
+.set-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.set-form :deep(.q-field__control) {
+  height: 34px;
+  min-height: 34px;
+}
+
+.set-alert {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: var(--drive-radius-sm);
+  background: var(--drive-danger-bg);
+  color: var(--drive-danger-text);
+  font-size: 12px;
+}
+
+@media (max-width: 599px) {
+  .set-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .set-segmented {
+    align-self: flex-start;
+  }
+
+  .set-form {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

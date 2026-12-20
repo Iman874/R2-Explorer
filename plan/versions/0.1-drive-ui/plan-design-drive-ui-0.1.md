@@ -149,6 +149,22 @@ Keluhan "UI terlalu kaku" dijawab dengan lapisan desain, bukan ganti framework:
 Terverifikasi lewat computed style (light dan dark): nav 40px/12px, header blur 12px,
 grid 16px, token dark benar. Unit 159, e2e 53, build sukses.
 
+## Update - putaran 11 (Settings bergaya shadcn)
+
+Settings didesain ulang mengikuti bahasa visual shadcn, tanpa mengganti framework:
+
+- Header dialog dengan judul + deskripsi, garis pemisah tipis, maks lebar 640px.
+- Section Appearance/Account/Users/About dengan judul + deskripsi.
+- Segmented control (wadah abu, item aktif seperti kartu kecil dengan elevasi).
+- Switch kustom 38x22 (`role="switch"`, `aria-checked`) menggantikan q-toggle.
+- Badge role, avatar inisial, tombol ikon hapus user, form grid dua kolom.
+- Semua kontrol punya transisi 160ms dan cincin fokus.
+
+Catatan: migrasi penuh ke shadcn-vue + Tailwind (mengganti Quasar) tidak dilakukan
+karena berarti menulis ulang seluruh aplikasi; ini hanya lapisan desain.
+
+Test: dashboard 159 lulus, e2e 53 lulus (selector `.set-card`), build sukses.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.

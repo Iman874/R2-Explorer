@@ -103,7 +103,7 @@ test.describe("Drive features", () => {
 		await page.goto(`/${BUCKET}/files`);
 		await page.getByRole("button", { name: "Settings" }).click();
 
-		await expect(page.locator(".drive-settings-card")).toContainText("Appearance");
-		await expect(page.locator(".drive-settings-card")).toContainText("Account");
+		await expect(page.locator(".set-card")).toContainText("Appearance");
+		await expect(page.locator(".set-card")).toContainText("Account");
 	});
 });
