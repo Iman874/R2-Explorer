@@ -4,85 +4,90 @@
     @update:model-value="(v) => emit('update:open', v)"
     persistent
   >
-    <q-card class="drive-move-card">
-      <q-card-section class="row items-center">
-        <div class="text-h6">Move to</div>
-        <q-space />
-        <q-btn round flat dense icon="close" @click="emit('update:open', false)" />
-      </q-card-section>
+    <q-card class="dlg-card drive-move-card">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Move to</h3>
+          <p class="dlg-desc">Pilih folder tujuan untuk item terpilih.</p>
+        </div>
+        <q-btn class="dlg-close" round flat dense icon="close" @click="emit('update:open', false)" />
+      </div>
 
-      <q-card-section class="drive-move-body">
-        <div class="drive-move-mode-toggle">
+      <div class="dlg-body drive-move-body">
+        <div class="drive-move-mode-toggle" role="group" aria-label="Mode">
           <q-btn
-            no-caps unelevated dense
+            flat dense no-caps
             :class="{ 'drive-mode-active': mode === 'move' }"
             label="Move"
             @click="mode = 'move'"
           />
           <q-btn
-            no-caps unelevated dense
+            flat dense no-caps
             :class="{ 'drive-mode-active': mode === 'copy' }"
             label="Copy"
             @click="mode = 'copy'"
           />
         </div>
 
-        <div
-          class="drive-move-node drive-move-root"
-          :class="{ 'drive-move-selected': selectedKey === '' }"
-          @click="select('')"
-        >
-          <q-icon name="drive" size="20px" />
-          <span>Drive root</span>
+        <div class="drive-move-tree">
+          <div
+            class="drive-move-node drive-move-root"
+            :class="{ 'drive-move-selected': selectedKey === '' }"
+            @click="select('')"
+          >
+            <q-icon name="drive" size="18px" />
+            <span>Drive root</span>
+          </div>
+
+          <move-tree-node
+            v-for="node in childrenMap[''] || []"
+            :key="node.key"
+            :node="node"
+            :depth="0"
+            :selected-key="selectedKey"
+            :children-map="childrenMap"
+            :loaded-map="loadedMap"
+            :expanded="expanded"
+            @select="select"
+            @toggle="toggleNode"
+          />
         </div>
 
-        <move-tree-node
-          v-for="node in childrenMap[''] || []"
-          :key="node.key"
-          :node="node"
-          :depth="0"
-          :selected-key="selectedKey"
-          :children-map="childrenMap"
-          :loaded-map="loadedMap"
-          :expanded="expanded"
-          @select="select"
-          @toggle="toggleNode"
-        />
-      </q-card-section>
+        <div v-if="!readonly" class="drive-move-new">
+          <q-input
+            v-if="creating"
+            v-model="newFolderName"
+            dense
+            outlined
+            autofocus
+            placeholder="Folder name"
+            @keyup.enter="createFolder"
+            @keyup.esc="creating = false"
+          />
+          <q-btn
+            v-else
+            flat
+            no-caps
+            dense
+            icon="create_new_folder"
+            label="New folder"
+            class="drive-move-new-btn"
+            @click="creating = true"
+          />
+        </div>
+      </div>
 
-      <q-card-section v-if="!readonly" class="drive-move-new">
-        <q-input
-          v-if="creating"
-          v-model="newFolderName"
-          dense
-          outlined
-          autofocus
-          placeholder="Folder name"
-          @keyup.enter="createFolder"
-          @keyup.esc="creating = false"
-        />
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="Cancel" @click="emit('update:open', false)" />
         <q-btn
-          v-else
-          flat
-          no-caps
-          dense
-          icon="create_new_folder"
-          label="New folder"
-          @click="creating = true"
-        />
-      </q-card-section>
-
-      <q-card-actions align="right">
-        <q-btn flat no-caps label="Cancel" @click="emit('update:open', false)" />
-        <q-btn
+          class="dlg-btn-primary"
           unelevated
           no-caps
-          color="primary"
           :label="mode === 'copy' ? 'Copy here' : 'Move here'"
           :disable="selectedKey === null"
           @click="confirm"
         />
-      </q-card-actions>
+      </div>
     </q-card>
   </q-dialog>
 </template>
@@ -180,46 +185,64 @@ export default {
 
 <style scoped>
 .drive-move-card {
-  width: 360px;
-  max-width: 90vw;
+  width: 400px;
 }
 
 .drive-move-body {
-  max-height: 320px;
-  overflow-y: auto;
-  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  padding-bottom: 16px;
 }
 
 .drive-move-mode-toggle {
-  display: flex;
-  gap: 4px;
-  padding: 0 16px 8px;
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 9px;
+  background: var(--drive-muted-bg);
 }
 
 .drive-move-mode-toggle .q-btn {
-  flex: 1;
-  border-radius: 8px;
-  color: var(--drive-text-secondary);
-  background: var(--drive-hover);
+  min-width: 88px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--drive-text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .drive-move-mode-toggle .drive-mode-active {
-  background: var(--drive-accent-weak);
-  color: var(--drive-on-accent-weak);
-  font-weight: 600;
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.12);
+}
+
+.drive-move-tree {
+  max-height: 280px;
+  padding: 2px 0;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-sm);
+  overflow-y: auto;
 }
 
 .drive-move-node {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 8px;
+  height: 34px;
+  margin: 1px 4px;
+  padding: 0 10px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--drive-text);
   user-select: none;
+  transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-move-node:hover {
@@ -229,6 +252,7 @@ export default {
 .drive-move-selected {
   background: var(--drive-accent-weak);
   color: var(--drive-on-accent-weak);
+  font-weight: 500;
 }
 
 .drive-move-root {
@@ -237,11 +261,21 @@ export default {
 
 .drive-move-chevron {
   color: var(--drive-text-muted);
-  margin-left: -6px;
+  margin-left: -4px;
 }
 
 .drive-move-new {
-  padding: 8px 16px 0;
-  border-top: 1px solid var(--drive-border);
+  padding-top: 4px;
+}
+
+.drive-move-new-btn {
+  border-radius: var(--drive-radius-sm);
+  color: var(--drive-text-secondary);
+  font-size: 12.5px;
+}
+
+.drive-move-new-btn:hover {
+  background: var(--drive-hover);
+  color: var(--drive-text);
 }
 </style>

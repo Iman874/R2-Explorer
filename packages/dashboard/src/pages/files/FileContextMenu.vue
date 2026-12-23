@@ -267,10 +267,22 @@ export default {
 </script>
 
 <style scoped>
+.drive-context-menu {
+  padding: 0;
+}
+
 .drive-context-menu .q-item {
-  min-height: 36px;
-  border-radius: 4px;
-  margin: 0 4px;
+  min-height: 34px;
+  margin: 1px 0;
+  border-radius: 8px;
+}
+
+.drive-context-menu .q-item:has(.drive-context-danger-text) .q-icon {
+  color: var(--drive-danger);
+}
+
+.drive-context-menu .q-item:has(.drive-context-danger-text):hover {
+  background: var(--drive-danger-bg);
 }
 
 .drive-context-danger-text {

@@ -1,71 +1,93 @@
 <template>
   <q-dialog v-model="deleteModal" @hide="reset">
-    <q-card>
-      <q-card-section class="row column" v-if="row">
-        <q-avatar class="q-mb-md" icon="delete" color="red" text-color="white" />
-        <span v-if="row.type === 'folder'" class="q-ml-sm">Are you sure you want to delete the folder <code>{{row.name}}</code>, and
-          <code v-if="deleteFolderInnerFilesCount !== null">{{deleteFolderInnerFilesCount}}</code>
-          <code v-else><q-spinner color="primary"/></code>
-          files inside?</span>
-        <span v-else class="q-ml-sm">Are you sure you want to delete the file <code>{{row.name}}</code>?</span>
-      </q-card-section>
+    <q-card class="dlg-card dlg-card-sm">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Delete</h3>
+          <p class="dlg-desc">Tindakan ini tidak dapat dibatalkan.</p>
+        </div>
+        <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn flat label="Cancel" color="primary" v-close-popup />
-        <q-btn flat label="Delete" color="red" :loading="loading" @click="deleteConfirm" />
-      </q-card-actions>
+      <div class="dlg-body" v-if="row">
+        <div class="fopt-confirm">
+          <span class="fopt-confirm-icon is-danger">
+            <q-icon name="delete_outline" size="20px" />
+          </span>
+          <span v-if="row.type === 'folder'">Are you sure you want to delete the folder <code>{{row.name}}</code>, and
+            <code v-if="deleteFolderInnerFilesCount !== null">{{deleteFolderInnerFilesCount}}</code>
+            <code v-else><q-spinner color="primary" size="14px"/></code>
+            files inside?</span>
+          <span v-else>Are you sure you want to delete the file <code>{{row.name}}</code>?</span>
+        </div>
+      </div>
+
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="Cancel" v-close-popup />
+        <q-btn class="dlg-btn-danger" unelevated no-caps label="Delete" :loading="loading" @click="deleteConfirm" />
+      </div>
     </q-card>
   </q-dialog>
 
   <q-dialog v-model="renameModal" @hide="reset">
-    <q-card style="min-width: 300px;">
-      <q-card-section class="row column" v-if="row">
-        <q-avatar class="q-mb-md" icon="edit" color="orange" text-color="white" />
-        <q-input v-model="renameInput" label="Standard" />
-      </q-card-section>
+    <q-card class="dlg-card dlg-card-sm">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Rename</h3>
+          <p class="dlg-desc">Masukkan nama baru untuk item ini.</p>
+        </div>
+        <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn flat label="Cancel" color="primary" v-close-popup />
-        <q-btn flat label="Rename" color="orange" :loading="loading" @click="renameConfirm" />
-      </q-card-actions>
+      <div class="dlg-body" v-if="row">
+        <q-input outlined dense v-model="renameInput" label="Name" />
+      </div>
+
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="Cancel" v-close-popup />
+        <q-btn class="dlg-btn-primary" unelevated no-caps label="Rename" :loading="loading" @click="renameConfirm" />
+      </div>
     </q-card>
   </q-dialog>
 
   <q-dialog v-model="updateMetadataModal" @hide="reset">
-    <q-card style="min-width: 300px;">
-      <q-card-section class="row column" v-if="row">
-        <h6 class="q-mt-none q-mb-sm flex">HTTP Metadata <q-btn class="q-mr-none q-ml-auto" round size="sm" color="primary" icon="add" @click="updateHttpMetadata.push({key: '', value: ''})" /></h6>
-        <div class="flex row" v-for="(val, index) in updateHttpMetadata" :key="index">
-          <div>
-            <q-input v-model="updateHttpMetadata[index].key" label="Key" />
-          </div>
-          <div>
-            <q-input v-model="updateHttpMetadata[index].value" label="Value" />
-          </div>
-          <div class="flex">
-            <q-btn class="q-my-auto" round size="sm" color="orange" icon="remove" @click="updateHttpMetadata.splice(index, 1)" />
-          </div>
+    <q-card class="dlg-card fopt-meta-card">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Update Metadata</h3>
+          <p class="dlg-desc">Atur HTTP header dan metadata kustom untuk objek ini.</p>
         </div>
+        <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+      </div>
 
-        <h6 class="q-mt-xl q-mb-sm flex">Custom Metadata <q-btn class="q-mr-none q-ml-auto" round size="sm" color="primary" icon="add" @click="updateCustomMetadata.push({key: '', value: ''})" /></h6>
-        <div class="flex row" v-for="(val, index) in updateCustomMetadata" :key="index">
-          <div>
-            <q-input v-model="updateCustomMetadata[index].key" label="Key" />
-          </div>
-          <div>
-            <q-input v-model="updateCustomMetadata[index].value" label="Value" />
-          </div>
-          <div class="flex">
-            <q-btn class="q-my-auto" round size="sm" color="orange" icon="remove" @click="updateCustomMetadata.splice(index, 1)" />
-          </div>
+      <div class="dlg-body fopt-meta-body" v-if="row">
+        <div class="fopt-meta-head">
+          <span class="fopt-meta-title">HTTP Metadata</span>
+          <q-btn class="fopt-meta-add" round flat dense icon="add" aria-label="Add HTTP metadata" @click="updateHttpMetadata.push({key: '', value: ''})" />
         </div>
+        <div class="fopt-meta-row" v-for="(val, index) in updateHttpMetadata" :key="`http-${index}`">
+          <q-input outlined dense v-model="updateHttpMetadata[index].key" label="Key" aria-label="Key" class="col" />
+          <q-input outlined dense v-model="updateHttpMetadata[index].value" label="Value" aria-label="Value" class="col" />
+          <q-btn class="fopt-meta-remove" round flat dense icon="remove" aria-label="Remove HTTP metadata" @click="updateHttpMetadata.splice(index, 1)" />
+        </div>
+        <div v-if="!updateHttpMetadata.length" class="fopt-meta-empty">Belum ada entri.</div>
 
-      </q-card-section>
+        <div class="fopt-meta-head fopt-meta-head-next">
+          <span class="fopt-meta-title">Custom Metadata</span>
+          <q-btn class="fopt-meta-add" round flat dense icon="add" aria-label="Add custom metadata" @click="updateCustomMetadata.push({key: '', value: ''})" />
+        </div>
+        <div class="fopt-meta-row" v-for="(val, index) in updateCustomMetadata" :key="`custom-${index}`">
+          <q-input outlined dense v-model="updateCustomMetadata[index].key" label="Key" aria-label="Key" class="col" />
+          <q-input outlined dense v-model="updateCustomMetadata[index].value" label="Value" aria-label="Value" class="col" />
+          <q-btn class="fopt-meta-remove" round flat dense icon="remove" aria-label="Remove custom metadata" @click="updateCustomMetadata.splice(index, 1)" />
+        </div>
+        <div v-if="!updateCustomMetadata.length" class="fopt-meta-empty">Belum ada entri.</div>
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn flat label="Cancel" color="primary" v-close-popup />
-        <q-btn flat label="Update Metadata" color="orange" :loading="loading" @click="updateConfirm" />
-      </q-card-actions>
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="Cancel" v-close-popup />
+        <q-btn class="dlg-btn-primary" unelevated no-caps label="Update Metadata" :loading="loading" @click="updateConfirm" />
+      </div>
     </q-card>
   </q-dialog>
 </template>
@@ -394,8 +416,106 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.fopt-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--drive-text-secondary);
+}
+
+.fopt-confirm-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--drive-muted-bg);
+  color: var(--drive-text-secondary);
+}
+
+.fopt-confirm-icon.is-danger {
+  background: var(--drive-danger-bg);
+  color: var(--drive-danger-text);
+}
+
+.fopt-meta-card {
+  width: 640px;
+}
+
+.fopt-meta-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.fopt-meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.fopt-meta-head-next {
+  margin-top: 12px;
+}
+
+.fopt-meta-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--drive-text-muted);
+}
+
+.fopt-meta-add {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--drive-border-soft);
+  color: var(--drive-text-secondary);
+}
+
+.fopt-meta-add:hover {
+  background: var(--drive-hover);
+  color: var(--drive-text);
+}
+
+.fopt-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fopt-meta-row .col {
+  min-width: 0;
+}
+
+.fopt-meta-remove {
+  flex: 0 0 auto;
+  color: var(--drive-text-muted);
+}
+
+.fopt-meta-remove:hover {
+  background: var(--drive-danger-bg);
+  color: var(--drive-danger-text);
+}
+
+.fopt-meta-empty {
+  padding: 8px 0 2px;
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
 code {
   background-color: var(--drive-code-bg);
   padding: 0.25em;
+  border-radius: 4px;
 }
 </style>

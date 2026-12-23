@@ -167,20 +167,21 @@ export default defineComponent({
 .drive-activity-content {
   max-width: 860px;
   margin: 0 auto;
-  padding: 8px 24px 40px;
+  padding: 0 24px 40px;
 }
 
 .drive-activity-header {
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: 52px;
 }
 
 .drive-activity-title {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 600;
   color: var(--drive-text);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.3px;
 }
 
 .drive-activity-source {
@@ -194,21 +195,23 @@ export default defineComponent({
 }
 
 .drive-activity-group-label {
-  padding: 12px 8px 4px;
-  font-size: 13px;
-  font-weight: 500;
+  padding: 12px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--drive-text-muted);
 }
 
 .drive-activity-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 56px;
+  gap: 14px;
+  height: 52px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--drive-radius-sm);
   cursor: pointer;
-  transition: background-color 100ms ease;
+  transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-activity-row:hover {
@@ -226,7 +229,8 @@ export default defineComponent({
 }
 
 .drive-activity-row-title {
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--drive-text);
 }
 

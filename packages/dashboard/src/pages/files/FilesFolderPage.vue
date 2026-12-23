@@ -35,26 +35,28 @@
               <q-btn flat round dense class="drive-icon-btn" icon="refresh" aria-label="Refresh" :loading="loading" @click="resetAndFetchFiles">
                 <q-tooltip>Refresh</q-tooltip>
               </q-btn>
-              <q-btn
-                flat round dense
-                class="drive-icon-btn"
-                :class="{ 'drive-toolbar-active': viewMode === 'list' }"
-                icon="view_list"
-                aria-label="List view"
-                @click="setView('list')"
-              >
-                <q-tooltip>List view</q-tooltip>
-              </q-btn>
-              <q-btn
-                flat round dense
-                class="drive-icon-btn"
-                :class="{ 'drive-toolbar-active': viewMode === 'grid' }"
-                icon="grid_view"
-                aria-label="Grid view"
-                @click="setView('grid')"
-              >
-                <q-tooltip>Grid view</q-tooltip>
-              </q-btn>
+              <div class="drive-view-toggle" role="group" aria-label="Tampilan">
+                <q-btn
+                  flat round dense
+                  class="drive-icon-btn drive-view-btn"
+                  :class="{ 'drive-toolbar-active': viewMode === 'list' }"
+                  icon="view_list"
+                  aria-label="List view"
+                  @click="setView('list')"
+                >
+                  <q-tooltip>List view</q-tooltip>
+                </q-btn>
+                <q-btn
+                  flat round dense
+                  class="drive-icon-btn drive-view-btn"
+                  :class="{ 'drive-toolbar-active': viewMode === 'grid' }"
+                  icon="grid_view"
+                  aria-label="Grid view"
+                  @click="setView('grid')"
+                >
+                  <q-tooltip>Grid view</q-tooltip>
+                </q-btn>
+              </div>
               <q-btn flat round dense class="drive-icon-btn" icon="info_outline" aria-label="Details" @click="detailsOpen = !detailsOpen">
                 <q-tooltip>Details</q-tooltip>
               </q-btn>
@@ -152,18 +154,20 @@
           </div>
 
           <q-dialog v-model="shortcutsOpen">
-            <q-card class="drive-shortcuts-card">
-              <q-card-section class="row items-center">
-                <div class="text-h6">Keyboard shortcuts</div>
-                <q-space />
-                <q-btn round flat dense icon="close" v-close-popup />
-              </q-card-section>
-              <q-card-section class="drive-shortcuts-body">
+            <q-card class="dlg-card drive-shortcuts-card">
+              <div class="dlg-header">
+                <div class="dlg-heading">
+                  <h3 class="dlg-title">Keyboard shortcuts</h3>
+                  <p class="dlg-desc">Navigasi cepat di daftar file.</p>
+                </div>
+                <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+              </div>
+              <div class="dlg-body drive-shortcuts-body">
                 <div v-for="item in shortcuts" :key="item.keys" class="drive-shortcut-row">
                   <kbd class="drive-kbd">{{ item.keys }}</kbd>
                   <span>{{ item.label }}</span>
                 </div>
-              </q-card-section>
+              </div>
             </q-card>
           </q-dialog>
 
@@ -2349,16 +2353,16 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
-  padding: 0 8px 0 16px;
+  min-height: 52px;
+  padding: 0 12px 0 16px;
 }
 
 .drive-current-folder {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 400;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 600;
   color: var(--drive-text);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.3px;
   min-width: 0;
 }
 
@@ -2368,22 +2372,44 @@ export default defineComponent({
   gap: 2px;
 }
 
+/* Toggle list/grid berbentuk segmented control ala shadcn. */
+.drive-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  margin: 0 2px;
+  padding: 2px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 9px;
+  background: var(--drive-muted-bg);
+}
+
+.drive-view-toggle .drive-view-btn {
+  width: 28px;
+  height: 26px;
+  min-height: 26px;
+  border-radius: 6px;
+  color: var(--drive-text-muted);
+}
+
 .drive-toolbar-active {
-  background: var(--drive-accent-weak);
-  color: var(--drive-on-accent-weak);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.12);
 }
 
 .drive-toolbar-selection {
   padding: 0 4px;
-  border-radius: var(--drive-radius-pill);
+  border-radius: var(--drive-radius-sm);
   background: var(--drive-accent-weak);
   color: var(--drive-on-accent-weak);
 }
 
 .drive-selected-count {
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -2406,13 +2432,16 @@ export default defineComponent({
   z-index: 20;
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--drive-border);
+  height: 34px;
+  margin: 0 8px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--drive-border-soft);
   background: var(--drive-surface);
   color: var(--drive-text-muted);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .drive-head-name {
@@ -2432,13 +2461,15 @@ export default defineComponent({
   position: relative;
   display: flex;
   align-items: center;
-  height: 48px;
-  margin: 0;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid transparent;
+  height: 44px;
+  margin: 1px 8px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--drive-radius-sm);
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--drive-dur) var(--drive-ease);
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease);
 }
 
 .drive-row:hover {
@@ -2552,17 +2583,21 @@ export default defineComponent({
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--drive-accent);
-  border-radius: 4px;
+  border-radius: 6px;
   outline: none;
+  background: var(--drive-surface);
+  box-shadow: 0 0 0 3px var(--drive-ring);
   font-family: var(--drive-font);
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--drive-text);
 }
 
 .drive-row-kebab {
   color: var(--drive-text-secondary);
   opacity: 0;
-  transition: opacity 100ms ease;
+  transition:
+    opacity var(--drive-dur) var(--drive-ease),
+    background-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-row:hover .drive-row-kebab,
@@ -2614,9 +2649,9 @@ export default defineComponent({
 
 .drive-grid-card:hover .drive-grid-thumb {
   background: var(--drive-grid-thumb-hover);
-  border-color: transparent;
+  border-color: var(--drive-border-strong);
   box-shadow: var(--drive-elev-2);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .drive-grid-card-selected .drive-grid-thumb {
@@ -2714,11 +2749,13 @@ export default defineComponent({
 
 .drive-empty-btn {
   margin-top: 12px;
-  padding: 0 24px;
-  height: 40px;
-  border-radius: var(--drive-radius-pill);
+  padding: 0 16px;
+  height: 36px;
+  border-radius: var(--drive-radius-sm);
   background: var(--drive-accent-fill);
   color: var(--drive-on-accent-fill);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .drive-loading-more {
@@ -2735,15 +2772,13 @@ export default defineComponent({
 }
 
 .drive-shortcuts-card {
-  width: 400px;
-  max-width: 92vw;
+  width: 420px;
 }
 
 .drive-shortcuts-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 0;
 }
 
 .drive-shortcut-row {

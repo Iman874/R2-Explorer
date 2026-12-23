@@ -5,17 +5,15 @@
     full-height
     @hide="close"
   >
-    <q-card class="flex column">
-      <q-card-section class="row items-center q-p-sm drive-tonal-surface" style="font-size: 20px">
-
+    <q-card class="flex column preview-card">
+      <div class="preview-head">
         <template v-if="siblings.length > 1">
           <q-btn
             icon="chevron_left"
-            size="md"
             round
             dense
             flat
-            class="q-mr-xs"
+            class="drive-icon-btn preview-icon-btn"
             :disable="!hasPrev"
             @click="openSibling(-1)"
           >
@@ -23,11 +21,10 @@
           </q-btn>
           <q-btn
             icon="chevron_right"
-            size="md"
             round
             dense
             flat
-            class="q-mr-sm"
+            class="drive-icon-btn preview-icon-btn"
             :disable="!hasNext"
             @click="openSibling(1)"
           >
@@ -35,21 +32,23 @@
           </q-btn>
         </template>
 
-        <div>{{ filename }}</div>
+        <div class="preview-title ellipsis">{{ filename }}</div>
 
         <template v-if="editMode">
-          <q-btn icon="delete" label="Cancel" size="md" class="q-ml-md" color="red" dense @click="cancelEdit" />
-          <q-btn icon="save" label="Save" size="md" class="q-ml-md" color="green" dense @click="saveEdit" />
+          <q-btn class="preview-action" flat no-caps dense label="Cancel" @click="cancelEdit" />
+          <q-btn class="preview-action preview-action-primary" unelevated no-caps dense label="Save" @click="saveEdit" />
         </template>
         <template v-else>
-          <q-btn icon="edit" label="edit" size="md" class="q-ml-md" color="orange" dense @click="enableEdit" />
+          <q-btn class="preview-action" flat no-caps dense icon="edit" label="edit" @click="enableEdit" />
         </template>
 
         <q-space />
-        <q-btn icon="close" size="md" round dense v-close-popup />
-      </q-card-section>
+        <q-btn class="drive-icon-btn preview-icon-btn" icon="close" round dense flat v-close-popup>
+          <q-tooltip>Close</q-tooltip>
+        </q-btn>
+      </div>
 
-      <q-card-section class="scroll" style="flex: 1">
+      <q-card-section class="scroll preview-body" style="flex: 1">
         <template v-if="fileData === undefined && type">
 
           <div class="text-center q-my-lg">
@@ -550,6 +549,64 @@ export default {
 </script>
 
 <style lang="scss">
+.preview-card {
+  background: var(--drive-surface);
+  color: var(--drive-text);
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--drive-border-soft);
+  background: var(--drive-surface);
+}
+
+.preview-title {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--drive-text);
+}
+
+.preview-icon-btn {
+  color: var(--drive-text-secondary);
+}
+
+.preview-action {
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border-radius: var(--drive-radius-sm);
+  color: var(--drive-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.preview-action:hover {
+  background: var(--drive-hover);
+  color: var(--drive-text);
+}
+
+.preview-action-primary {
+  background: var(--drive-accent-fill);
+  color: var(--drive-on-accent-fill);
+}
+
+.preview-action-primary:hover {
+  background: var(--drive-accent-fill);
+  color: var(--drive-on-accent-fill);
+  filter: brightness(1.06);
+}
+
+.preview-body {
+  padding: 20px 24px;
+  background: var(--drive-surface);
+}
+
 .preview-image {
   max-width: 100%;
   height: auto;

@@ -63,16 +63,23 @@ export default defineComponent({
 
 <style scoped>
 .drive-bucket-picker {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--drive-radius-pill);
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-sm);
+  background: var(--drive-surface);
   color: var(--drive-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   max-width: 220px;
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    border-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-bucket-picker:hover {
   background: var(--drive-hover);
+  border-color: var(--drive-border-strong);
 }
 
 .drive-bucket-name {
@@ -80,10 +87,12 @@ export default defineComponent({
 }
 
 .drive-menu-label {
-  font-size: 12px;
-  font-weight: 500;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--drive-text-muted);
-  padding: 0 16px 8px;
 }
 
 .drive-menu-active {

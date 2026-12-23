@@ -175,6 +175,40 @@ Test: dashboard 159 lulus, e2e 53 lulus (selector `.set-card`), build sukses.
 
 Test: dashboard 160 lulus (1 test tab baru), e2e 53 lulus, build sukses.
 
+## Update - putaran 13 (modernisasi UI non-Settings)
+
+Modernisasi lanjutan untuk seluruh permukaan di luar Settings, tetap memakai Quasar
+dengan token dan kelas shadcn-like:
+
+- Token baru di `app.scss`: `--drive-border-strong`, `--drive-muted-bg`, `--drive-ring`,
+  `--drive-dialog-shadow`, `--drive-dialog-overlay`, plus permukaan grid netral.
+- Lapisan global: menu bersudut 12px dengan padding, dialog kartu berbingkai radius 16px
+  dan overlay blur, input outlined radius 10px dengan focus ring, checkbox kotak 16px,
+  notifikasi, breadcrumb, tabel, serta kelas bersama `.dlg-card`, `.dlg-header`,
+  `.dlg-title`, `.dlg-desc`, `.dlg-body`, `.dlg-footer`, `.dlg-btn-*`, `.dlg-empty*`.
+- Sidebar: tombol New menjadi primary penuh 40px, item nav 38px dengan latar aktif abu
+  dan ikon aksen, judul seksi uppercase 11px, kartu penyimpanan berbingkai, dialog Info
+  memakai `.dlg-*`.
+- Topbar: tinggi 60px, brand 19px 600, kolom search berbingkai dengan focus ring,
+  dropdown saran bergaya menu, avatar 32px.
+- Halaman file: toolbar dengan segmented control `.drive-view-toggle`, selection bar
+  radius 8px, header list uppercase 11px, baris 44px dengan margin 8px dan radius 8px,
+  input rename dengan ring, grid hover halus, dialog shortcuts memakai `.dlg-*`.
+- Dialog: ShareFile (create + manage) memakai `.dlg-*` dengan target chip, section
+  permission, empty state; CreateFolder/CreateFile/MoveDialog/FileOptions/Rename/Delete
+  memakai header, deskripsi, footer tombol shadcn. Metadata dialog 640px dengan baris
+  key/value dan tombol tambah/hapus bulat ber-aria-label agar selector e2e tetap cocok.
+  Dialog lebar dibebaskan dari batas 560px Quasar lewat
+  `.q-dialog__inner--minimized > .dlg-card`.
+- Preview file: header baru `.preview-head` dengan judul 14px 600 dan tombol ikon aksi.
+- Activity: judul dan spacing selaras halaman file, label grup uppercase, baris 52px.
+- Context menu: item radius 8px, aksi hapus berwarna danger dan hover latar danger.
+- BucketPicker: trigger 32px berbingkai radius 8px, label menu uppercase.
+
+Test: dashboard 160 lulus (18 file), worker 113 lulus 7 skipped, e2e 53 lulus,
+build sukses, verifikasi visual screenshot 1440x900 untuk file list, grid, menu New,
+context menu, dialog share/metadata/rename/create folder, dan Settings.
+
 ## Definition of Done
 
 - `pnpm lint`/Biome bersih untuk file yang diubah.

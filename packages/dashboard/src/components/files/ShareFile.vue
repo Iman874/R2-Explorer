@@ -1,44 +1,53 @@
 <template>
   <!-- Share Link Create Dialog -->
   <q-dialog v-model="createShareModal" @hide="resetCreate">
-    <q-card style="min-width: 500px;">
-      <q-card-section class="row items-center">
-        <q-avatar icon="share" color="blue" text-color="white" />
-        <span class="q-ml-sm text-h6">{{ isFolder ? "Share Folder" : "Share File" }}</span>
-      </q-card-section>
-
-      <q-card-section v-if="row">
-        <div class="text-subtitle2 q-mb-sm">
-          {{ isFolder ? "Folder" : "File" }}: <code>{{ row.name }}</code>
+    <q-card class="dlg-card drive-share-card">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">{{ isFolder ? "Share Folder" : "Share File" }}</h3>
+          <p class="dlg-desc">Atur akses, masa berlaku, dan proteksi tautan berbagi.</p>
         </div>
-        <div v-if="isFolder" class="text-caption text-grey-7 q-mb-md">
+        <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+      </div>
+
+      <div v-if="row" class="dlg-body drive-share-body">
+        <div class="drive-share-target">
+          <q-icon :name="isFolder ? 'folder' : 'insert_drive_file'" size="18px" />
+          <span class="ellipsis">{{ row.name }}</span>
+        </div>
+        <div v-if="isFolder" class="dlg-desc drive-share-note">
           Anyone with the link can browse this folder and download its files individually.
         </div>
 
-        <div class="q-mb-md">
-          <div class="text-subtitle2 q-mb-sm">People with access</div>
-          <div v-for="perm in permissions" :key="perm.username" class="flex items-center q-mb-xs">
-            <q-icon name="person" size="18px" class="q-mr-sm" />
-            <span class="col">{{ perm.username }}</span>
+        <div class="drive-share-section">
+          <div class="dlg-label">People with access</div>
+          <div
+            v-for="perm in permissions"
+            :key="perm.username"
+            class="drive-perm-row"
+          >
+            <q-icon name="person" size="16px" class="drive-perm-icon" />
+            <span class="col ellipsis">{{ perm.username }}</span>
             <span class="drive-perm-role">{{ perm.role || "viewer" }}</span>
             <q-btn
               flat round dense size="sm" icon="close"
+              class="drive-icon-btn"
               :disable="savingPermission"
               @click="removePermission(perm.username)"
             >
               <q-tooltip>Remove access</q-tooltip>
             </q-btn>
           </div>
-          <div v-if="!permissions.length" class="text-caption text-grey-7 q-mb-xs">
+          <div v-if="!permissions.length" class="drive-perm-empty">
             No extra users have access yet.
           </div>
-          <div class="flex items-center q-mt-sm">
+          <div class="drive-perm-add">
             <q-input
               v-model="newPermissionUser"
               dense
               outlined
               placeholder="Username"
-              class="col q-mr-sm"
+              class="col"
               @keyup.enter="addPermission"
             />
             <q-select
@@ -46,10 +55,11 @@
               dense
               outlined
               :options="permissionRoles"
-              class="q-mr-sm drive-perm-select"
+              class="drive-perm-select"
             />
             <q-btn
-              flat no-caps icon="person_add" label="Share"
+              outline no-caps icon="person_add" label="Share"
+              class="drive-perm-btn"
               :loading="savingPermission"
               @click="addPermission"
             />
@@ -59,37 +69,43 @@
           </div>
         </div>
 
-        <q-separator class="q-mb-md" />
+        <div class="drive-share-section">
+          <div class="dlg-label">Link settings</div>
+          <q-input
+            v-model.number="expiresInHours"
+            type="number"
+            outlined
+            dense
+            label="Expires in (hours, 0 = never)"
+            hint="Leave as 0 for permanent link"
+            min="0"
+            class="q-mb-md"
+          />
 
-        <q-input
-          v-model.number="expiresInHours"
-          type="number"
-          label="Expires in (hours, 0 = never)"
-          hint="Leave as 0 for permanent link"
-          min="0"
-          class="q-mb-md"
-        />
+          <q-input
+            v-model="password"
+            type="password"
+            outlined
+            dense
+            label="Password (optional)"
+            hint="Leave empty for no password protection"
+            class="q-mb-md"
+          />
 
-        <q-input
-          v-model="password"
-          type="password"
-          label="Password (optional)"
-          hint="Leave empty for no password protection"
-          class="q-mb-md"
-        />
+          <q-input
+            v-model.number="maxDownloads"
+            type="number"
+            outlined
+            dense
+            label="Max Downloads (optional)"
+            hint="Leave as 0 for unlimited downloads"
+            min="0"
+          />
+        </div>
 
-        <q-input
-          v-model.number="maxDownloads"
-          type="number"
-          label="Max Downloads (optional)"
-          hint="Leave as 0 for unlimited downloads"
-          min="0"
-          class="q-mb-md"
-        />
-
-        <div v-if="shareUrl" class="q-mt-md q-pa-md drive-tonal-surface rounded-borders">
-          <div class="text-subtitle2 q-mb-sm">Share Link Created!</div>
-          <div class="flex items-center">
+        <div v-if="shareUrl" class="drive-share-created">
+          <div class="drive-share-created-title">Share Link Created!</div>
+          <div class="flex items-center q-mt-xs">
             <q-input
               v-model="shareUrl"
               readonly
@@ -113,41 +129,55 @@
             Expires: {{ formatExpiry(expiresAt) }}
           </div>
         </div>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn flat label="Close" color="primary" v-close-popup />
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="Close" v-close-popup />
         <q-btn
           v-if="!shareUrl"
-          flat
+          class="dlg-btn-primary"
+          unelevated no-caps
           label="Create Link"
-          color="blue"
           :loading="loading"
           @click="createShare"
         />
-      </q-card-actions>
+      </div>
     </q-card>
   </q-dialog>
 
   <!-- Manage Shares Dialog -->
   <q-dialog v-model="manageSharesModal" @hide="resetManage">
-    <q-card style="min-width: 600px;">
-      <q-card-section class="row items-center">
-        <q-avatar icon="link" color="blue" text-color="white" />
-        <span class="q-ml-sm text-h6">Manage Share Links</span>
-        <q-space />
-        <q-btn icon="close" flat round dense v-close-popup />
-      </q-card-section>
+    <q-card class="dlg-card drive-shares-manage-card">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Manage Share Links</h3>
+          <p class="dlg-desc">Daftar tautan aktif, status, dan jumlah unduhan.</p>
+        </div>
+        <q-btn class="dlg-close" flat round dense icon="close" v-close-popup />
+      </div>
 
-      <q-card-section>
+      <div class="dlg-body drive-shares-manage-body">
         <q-table
           :rows="shares"
           :columns="shareColumns"
           row-key="shareId"
           :loading="loadingShares"
           flat
+          dense
           :pagination="{ rowsPerPage: 10 }"
         >
+          <template v-slot:no-data>
+            <div class="dlg-empty drive-shares-empty">
+              <span class="dlg-empty-icon">
+                <q-icon name="link_off" size="20px" />
+              </span>
+              <div class="dlg-empty-title">No share links yet</div>
+              <div class="dlg-empty-desc">
+                Create a share link from a file or folder context menu.
+              </div>
+            </div>
+          </template>
+
           <template v-slot:body-cell-shareUrl="props">
             <q-td :props="props">
               <div class="flex items-center">
@@ -208,7 +238,7 @@
             </q-td>
           </template>
         </q-table>
-      </q-card-section>
+      </div>
     </q-card>
   </q-dialog>
 </template>
@@ -497,18 +527,130 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.drive-perm-role {
-  margin-right: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
+.drive-share-card {
+  width: 520px;
+}
+
+.drive-share-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drive-share-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-sm);
+  background: var(--drive-muted-bg);
+  color: var(--drive-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.drive-share-target .q-icon {
+  color: var(--drive-text-muted);
+}
+
+.drive-share-note {
+  margin-top: -8px;
+}
+
+.drive-share-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drive-share-section .dlg-label {
+  margin-bottom: 0;
+}
+
+.drive-perm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 4px 2px 8px;
+  border-radius: var(--drive-radius-sm);
+  font-size: 13px;
+  color: var(--drive-text);
+  transition: background-color var(--drive-dur) var(--drive-ease);
+}
+
+.drive-perm-row:hover {
   background: var(--drive-hover);
+}
+
+.drive-perm-icon {
+  color: var(--drive-text-muted);
+}
+
+.drive-perm-empty {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
+.drive-perm-add {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.drive-perm-add .col {
+  min-width: 0;
+}
+
+.drive-perm-btn {
+  height: 40px;
+  border-radius: var(--drive-radius-sm);
+  color: var(--drive-text-secondary);
+}
+
+.drive-perm-role {
+  margin-right: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 999px;
+  background: var(--drive-surface);
   color: var(--drive-text-secondary);
   font-size: 11px;
+  font-weight: 500;
   text-transform: capitalize;
 }
 
 .drive-perm-select {
-  width: 90px;
+  width: 92px;
+  flex: 0 0 auto;
+}
+
+.drive-share-created {
+  padding: 12px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-md);
+  background: var(--drive-muted-bg);
+}
+
+.drive-share-created-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--drive-text);
+}
+
+.drive-shares-manage-card {
+  width: 720px;
+}
+
+.drive-shares-manage-body {
+  padding-top: 12px;
+}
+
+.drive-shares-empty {
+  width: 100%;
 }
 
 code {

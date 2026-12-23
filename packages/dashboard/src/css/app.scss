@@ -8,10 +8,15 @@
   --drive-text-secondary: #444746;
   --drive-text-muted: #5f6368;
   --drive-surface: #ffffff;
-  --drive-surface-nav: #f8fafd;
-  --drive-hover: #f0f4f9;
-  --drive-search: #f1f3f4;
-  --drive-border: #e1e5ea;
+  --drive-surface-nav: #fafafa;
+  --drive-hover: #f4f4f5;
+  --drive-search: #f4f4f5;
+  --drive-border: #e7e7ea;
+  --drive-border-strong: rgba(9, 9, 11, 0.16);
+  --drive-muted-bg: #f4f4f5;
+  --drive-ring: rgba(11, 87, 208, 0.18);
+  --drive-dialog-shadow: 0 24px 48px -12px rgba(9, 9, 11, 0.18), 0 4px 12px rgba(9, 9, 11, 0.06);
+  --drive-dialog-overlay: rgba(9, 9, 11, 0.4);
   --drive-danger: #d93025;
   --drive-radius-card: 16px;
   --drive-radius-pill: 999px;
@@ -29,8 +34,8 @@
   --drive-font: Roboto, Arial, Helvetica, sans-serif;
   --drive-shadow-menu: 0 4px 16px rgba(60, 64, 67, 0.18);
   --drive-shadow-button: 0 1px 3px rgba(60, 64, 67, 0.24);
-  --drive-grid-thumb: #f0f4f9;
-  --drive-grid-thumb-hover: #e8eaed;
+  --drive-grid-thumb: #f4f4f5;
+  --drive-grid-thumb-hover: #ebebee;
   --drive-scroll-thumb: #dadce0;
   --drive-scroll-thumb-hover: #bdc1c6;
   --drive-kebab-bg: #ffffff;
@@ -58,6 +63,11 @@
   --drive-hover: #252525;
   --drive-search: #1e1f20;
   --drive-border: #28292a;
+  --drive-border-strong: rgba(255, 255, 255, 0.18);
+  --drive-muted-bg: #1e1f20;
+  --drive-ring: rgba(138, 180, 248, 0.24);
+  --drive-dialog-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.4);
+  --drive-dialog-overlay: rgba(0, 0, 0, 0.6);
   --drive-danger: #f28b82;
   --drive-shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.5);
   --drive-shadow-button: 0 1px 3px rgba(0, 0, 0, 0.4);
@@ -85,15 +95,10 @@
 // Aksen-kuat tetap dipakai di latar accent-weak; pada dark mode teks accent-weak
 // (seperti item aktif) perlu warna terang.
 [data-theme="dark"] {
-  .drive-nav-item.active,
   .drive-toolbar-selection,
   .drive-grid-card-selected .drive-grid-thumb,
   .drive-move-selected,
   .drive-menu-active {
-    color: var(--drive-on-accent-weak);
-  }
-
-  .drive-nav-item.active .q-icon {
     color: var(--drive-on-accent-weak);
   }
 
@@ -150,42 +155,177 @@ a {
   color: var(--drive-text);
 }
 
+/* Menu bergaya shadcn: item membulat, jarak tipis, ikon redup. */
 .q-menu {
   border-radius: var(--drive-radius-md);
-  padding: 8px 0;
+  padding: 6px;
   border: 1px solid var(--drive-border-soft);
-  box-shadow: var(--drive-elev-2);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: var(--drive-shadow-menu);
 }
 
 .q-menu .q-item {
-  min-height: 38px;
-  padding: 6px 16px;
-  font-size: 14px;
+  min-height: 36px;
+  margin: 1px 0;
+  padding: 6px 10px;
+  border-radius: var(--drive-radius-sm);
+  font-size: 13px;
+  color: var(--drive-text);
   transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
+.q-menu .q-item:hover {
+  background: var(--drive-hover);
+}
+
+.q-menu .q-item__section--avatar {
+  min-width: 0;
+  padding-right: 10px;
+}
+
+.q-menu .q-item__section--avatar .q-icon {
+  font-size: 18px;
+  color: var(--drive-text-muted);
+}
+
+.q-menu .q-item__label--caption {
+  color: var(--drive-text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.q-menu .q-list {
+  padding: 0;
+}
+
+.q-menu .q-separator {
+  margin: 4px 2px;
+}
+
 .q-dialog .q-card {
-  border-radius: var(--drive-radius-lg);
-  box-shadow: var(--drive-elev-3);
+  border-radius: var(--drive-radius-card);
+  border: 1px solid var(--drive-border-soft);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: var(--drive-dialog-shadow);
+}
+
+.q-dialog__backdrop {
+  background: var(--drive-dialog-overlay) !important;
+  backdrop-filter: blur(3px);
+}
+
+.q-dialog .q-card__section {
+  padding: 20px 24px;
+}
+
+.q-dialog .q-card__actions {
+  padding: 12px 24px 16px;
 }
 
 .q-field--outlined .q-field__control {
   border-radius: 10px;
+  background: var(--drive-surface);
   transition: box-shadow var(--drive-dur) var(--drive-ease);
+}
+
+.q-field--outlined .q-field__control:before {
+  border: 1px solid var(--drive-border-strong);
+}
+
+.q-field--outlined.q-field--focused .q-field__control:before {
+  border-color: var(--drive-accent);
+  border-width: 1px;
+}
+
+.q-field--outlined.q-field--focused .q-field__control {
+  box-shadow: 0 0 0 3px var(--drive-ring);
+}
+
+.q-field__native,
+.q-field__input,
+.q-field__label,
+.q-field__prefix,
+.q-field__suffix {
+  font-family: var(--drive-font);
+  font-size: 13px;
 }
 
 .q-field--filled .q-field__control {
   border-radius: var(--drive-radius-sm) var(--drive-radius-sm) 0 0;
 }
 
-.q-notification {
-  border-radius: var(--drive-radius-md);
-  box-shadow: var(--drive-elev-2);
+/* Checkbox kotak membulat ala shadcn, menggantikan lingkaran Material. */
+.q-checkbox__inner {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.q-checkbox .q-checkbox__bg {
+  top: 0 !important;
+  left: 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 1.5px solid var(--drive-border-strong);
+  border-radius: 4px;
+  background: var(--drive-surface);
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    border-color var(--drive-dur) var(--drive-ease);
+}
+
+.q-checkbox:hover .q-checkbox__bg {
+  border-color: var(--drive-accent);
+}
+
+.q-checkbox .q-checkbox__inner--truthy,
+.q-checkbox .q-checkbox__inner--indet {
+  color: var(--drive-on-accent-fill);
+}
+
+.q-checkbox .q-checkbox__inner--truthy .q-checkbox__bg,
+.q-checkbox .q-checkbox__inner--indet .q-checkbox__bg {
+  background: var(--drive-accent-fill);
+  border-color: var(--drive-accent-fill);
+}
+
+.q-checkbox .q-checkbox__svg {
+  padding: 1px;
+}
+
+.q-checkbox__label {
   font-family: var(--drive-font);
+  font-size: 13px;
+  color: var(--drive-text-secondary);
+}
+
+.q-notification {
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-md);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  box-shadow: var(--drive-dialog-shadow);
+  font-family: var(--drive-font);
+  font-size: 13px;
+}
+
+.q-notification .q-notification__message {
+  color: var(--drive-text);
+}
+
+.q-notification .q-notification__caption {
+  color: var(--drive-text-muted);
+  font-size: 12px;
 }
 
 .q-breadcrumbs__el {
   color: var(--drive-text);
+  font-size: 13px;
+}
+
+.q-breadcrumbs__separator {
+  color: var(--drive-text-muted);
 }
 
 /* Tombol berlabel (bukan bulat/ikon) memakai sudut shadcn. */
@@ -214,6 +354,13 @@ a {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--drive-border-soft);
+}
+
+.q-table tbody td {
+  font-size: 13px;
+  color: var(--drive-text);
+  border-bottom: 1px solid var(--drive-border-soft);
 }
 
 .q-table tbody tr {
@@ -224,14 +371,158 @@ a {
   background: var(--drive-hover);
 }
 
-// Tombol ikon tanpa latar, gaya Drive.
+/* Kelas bersama dialog shadcn-style. */
+.dlg-card {
+  width: 100%;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--drive-radius-card);
+  background: var(--drive-surface);
+  color: var(--drive-text);
+  overflow: hidden;
+}
+
+.dlg-card-sm {
+  width: 400px;
+}
+
+/* Quasar membatasi lebar dialog minimized ke 560px; dialog kartu kita
+   mengatur lebarnya sendiri (mis. 640px untuk metadata, 720px untuk share). */
+.q-dialog__inner--minimized > .dlg-card {
+  max-width: calc(100vw - 32px);
+}
+
+.dlg-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--drive-border-soft);
+}
+
+.dlg-heading {
+  min-width: 0;
+}
+
+.dlg-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--drive-text);
+}
+
+.dlg-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--drive-text-muted);
+}
+
+.dlg-close {
+  flex: 0 0 auto;
+  margin: -4px -6px 0 0;
+  color: var(--drive-text-muted);
+  border-radius: var(--drive-radius-sm);
+}
+
+.dlg-body {
+  padding: 20px 24px;
+}
+
+.dlg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--drive-border-soft);
+}
+
+.dlg-footer .q-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--drive-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dlg-btn-ghost {
+  color: var(--drive-text-secondary);
+}
+
+.dlg-btn-ghost:hover {
+  background: var(--drive-hover);
+  color: var(--drive-text);
+}
+
+.dlg-btn-primary {
+  background: var(--drive-accent-fill);
+  color: var(--drive-on-accent-fill);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.12);
+}
+
+.dlg-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.dlg-btn-danger {
+  background: var(--drive-danger);
+  color: #fff;
+}
+
+.dlg-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--drive-text-secondary);
+}
+
+.dlg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  text-align: center;
+}
+
+.dlg-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--drive-muted-bg);
+  color: var(--drive-text-muted);
+}
+
+.dlg-empty-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--drive-text);
+}
+
+.dlg-empty-desc {
+  font-size: 12px;
+  color: var(--drive-text-muted);
+}
+
+// Tombol ikon tanpa latar, sudut membulat ala shadcn.
 .drive-icon-btn {
   color: var(--drive-text-secondary);
-  border-radius: var(--drive-radius-pill);
-  transition: background-color var(--drive-dur) var(--drive-ease);
+  border-radius: var(--drive-radius-sm);
+  transition:
+    background-color var(--drive-dur) var(--drive-ease),
+    color var(--drive-dur) var(--drive-ease);
 
   &:hover {
     background: var(--drive-hover);
+    color: var(--drive-text);
   }
 
   &:active {
@@ -239,17 +530,17 @@ a {
   }
 }
 
-// Item navigasi berbentuk pill.
+// Item navigasi: sudut 8px, teks tenang, aksen warna hanya pada ikon aktif.
 .drive-nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 16px;
-  margin: 2px 8px;
-  border-radius: var(--drive-radius-md);
-  color: var(--drive-text);
-  font-size: 14px;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  margin: 1px 8px;
+  border-radius: var(--drive-radius-sm);
+  color: var(--drive-text-secondary);
+  font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
@@ -258,21 +549,22 @@ a {
     color var(--drive-dur) var(--drive-ease);
 
   .q-icon {
-    color: var(--drive-text-secondary);
+    color: var(--drive-text-muted);
     transition: color var(--drive-dur) var(--drive-ease);
   }
 
   &:hover {
     background: var(--drive-hover);
+    color: var(--drive-text);
   }
 
   &.active {
-    background: var(--drive-accent-weak);
-    color: var(--drive-on-accent-weak);
+    background: var(--drive-hover);
+    color: var(--drive-text);
     font-weight: 600;
 
     .q-icon {
-      color: var(--drive-on-accent-weak);
+      color: var(--drive-accent);
     }
   }
 }
@@ -289,6 +581,8 @@ a {
 }
 
 .drive-warning-surface {
+  border: 1px solid var(--drive-border-soft);
+  border-radius: var(--drive-radius-sm);
   background: var(--drive-warning-bg);
   color: var(--drive-warning-text);
 }

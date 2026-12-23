@@ -1,23 +1,26 @@
 <template>
   <q-dialog v-model="modal" @hide="cancel">
-    <q-card style="min-width: 350px">
-      <q-form
-        @submit="onSubmit"
-      >
-        <q-card-section>
-          <div class="text-h6">New File Name</div>
-        </q-card-section>
+    <q-card class="dlg-card dlg-card-sm">
+      <q-form @submit="onSubmit">
+        <div class="dlg-header">
+          <div class="dlg-heading">
+            <h3 class="dlg-title">New File Name</h3>
+            <p class="dlg-desc">File kosong akan dibuat di lokasi saat ini.</p>
+          </div>
+          <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+        </div>
 
-        <q-card-section class="q-pt-none">
-          <q-input dense v-model="newFileName" autofocus
+        <div class="dlg-body">
+          <q-input outlined dense v-model="newFileName" autofocus
                    lazy-rules
+                   placeholder="File name"
                    :rules="[ val => val && val.length > 0 || 'Please type something']" />
-        </q-card-section>
+        </div>
 
-        <q-card-actions align="right" class="text-primary">
-          <q-btn flat label="Cancel" v-close-popup />
-          <q-btn flat label="Create" type="submit" :loading="loading" />
-        </q-card-actions>
+        <div class="dlg-footer">
+          <q-btn class="dlg-btn-ghost" flat no-caps label="Cancel" v-close-popup />
+          <q-btn class="dlg-btn-primary" unelevated no-caps label="Create" type="submit" :loading="loading" />
+        </div>
       </q-form>
     </q-card>
   </q-dialog>

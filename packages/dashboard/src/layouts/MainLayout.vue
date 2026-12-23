@@ -62,7 +62,11 @@ export default {
 
 .drive-drawer {
   background: var(--drive-surface-nav);
-  border-right: 0;
+  border-right: 1px solid var(--drive-border-soft);
+}
+
+.drive-drawer :deep(.q-drawer__content) {
+  border-right: 1px solid var(--drive-border-soft);
 }
 
 .drive-page-container {

@@ -190,66 +190,77 @@ export default defineComponent({
 
 <style scoped>
 .drive-topbar {
-  height: 64px;
+  height: 60px;
   padding: 0 16px;
 }
 
 .drive-brand {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-right: 20px;
+  gap: 8px;
+  margin-right: 18px;
   min-width: 0;
 }
 
 .drive-brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
 }
 
 .drive-brand-name {
-  font-size: 22px;
+  font-size: 19px;
   line-height: 24px;
-  color: var(--drive-text-secondary);
-  letter-spacing: -0.4px;
+  font-weight: 600;
+  color: var(--drive-text);
+  letter-spacing: -0.3px;
   white-space: nowrap;
 }
 
 .drive-search-wrap {
   position: relative;
   flex: 1 1 auto;
-  max-width: 720px;
+  max-width: 640px;
   display: flex;
 }
 
 .drive-search-suggestions {
   position: absolute;
-  top: 52px;
+  top: 46px;
   left: 0;
   right: 0;
   z-index: 30;
-  padding: 8px 0;
-  border-radius: 8px;
+  padding: 6px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 12px;
   background: var(--drive-surface);
-  box-shadow: var(--drive-shadow-menu);
+  box-shadow: var(--drive-dialog-shadow);
 }
 
 .drive-suggestion-label {
-  padding: 4px 16px 8px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 6px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--drive-text-muted);
 }
 
 .drive-suggestion {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
   color: var(--drive-text);
   cursor: pointer;
+  transition: background-color var(--drive-dur) var(--drive-ease);
+}
+
+.drive-suggestion .q-icon {
+  font-size: 17px;
+  color: var(--drive-text-muted);
 }
 
 .drive-suggestion:hover {
@@ -260,33 +271,43 @@ export default defineComponent({
   display: flex;
   align-items: center;
   flex: 1 1 auto;
-  max-width: 720px;
-  height: 48px;
-  padding: 0 4px 0 16px;
-  border-radius: var(--drive-radius-pill);
-  background: var(--drive-search);
-  transition: background-color 120ms ease, box-shadow 120ms ease;
+  max-width: 640px;
+  height: 38px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 10px;
+  background: var(--drive-surface);
+  transition:
+    border-color var(--drive-dur) var(--drive-ease),
+    box-shadow var(--drive-dur) var(--drive-ease),
+    background-color var(--drive-dur) var(--drive-ease);
+}
+
+.drive-search:hover {
+  background: var(--drive-muted-bg);
 }
 
 .drive-search:focus-within {
   background: var(--drive-surface);
-  box-shadow: 0 1px 6px rgba(60, 64, 67, 0.24);
+  border-color: var(--drive-accent);
+  box-shadow: 0 0 0 3px var(--drive-ring);
 }
 
 .drive-search-icon {
-  color: var(--drive-text-secondary);
+  font-size: 19px !important;
+  color: var(--drive-text-muted);
 }
 
 .drive-search-input {
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   outline: none;
   background: transparent;
   font-family: var(--drive-font);
-  font-size: 16px;
+  font-size: 13.5px;
   color: var(--drive-text);
 }
 
@@ -295,28 +316,28 @@ export default defineComponent({
 }
 
 .drive-search-clear {
-  color: var(--drive-text-secondary);
-  margin-right: 4px;
+  color: var(--drive-text-muted);
+  margin-right: 2px;
 }
 
 .drive-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   margin-left: 8px;
   border-radius: 50%;
-  background: var(--drive-accent-weak);
+  background: var(--drive-accent-soft);
   color: var(--drive-avatar-text);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   cursor: default;
   user-select: none;
 }
 
 .drive-avatar-btn {
-  margin-left: 8px;
+  margin-left: 6px;
   padding: 0;
 }
 
@@ -325,21 +346,23 @@ export default defineComponent({
 }
 
 .drive-avatar-lg {
-  width: 48px;
-  height: 48px;
-  font-size: 20px;
+  width: 42px;
+  height: 42px;
+  margin-left: 8px;
+  font-size: 16px;
 }
 
 .drive-profile {
-  min-width: 280px;
+  min-width: 256px;
+  padding: 6px;
   background: var(--drive-surface);
 }
 
 .drive-profile-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 10px 10px 12px;
 }
 
 .drive-profile-meta {
@@ -347,8 +370,8 @@ export default defineComponent({
 }
 
 .drive-profile-name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--drive-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -361,7 +384,7 @@ export default defineComponent({
 }
 
 .drive-profile-list .q-item {
-  min-height: 36px;
+  min-height: 34px;
 }
 
 .drive-offline-chip {

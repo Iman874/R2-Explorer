@@ -53,13 +53,15 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 8px;
+  height: 34px;
+  margin: 1px 4px;
+  padding: 0 10px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--drive-text);
   user-select: none;
+  transition: background-color var(--drive-dur) var(--drive-ease);
 }
 
 .drive-move-node:hover {
@@ -69,10 +71,11 @@ export default {
 .drive-move-selected {
   background: var(--drive-accent-weak);
   color: var(--drive-on-accent-weak);
+  font-weight: 500;
 }
 
 .drive-move-chevron {
   color: var(--drive-text-muted);
-  margin-left: -6px;
+  margin-left: -4px;
 }
 </style>

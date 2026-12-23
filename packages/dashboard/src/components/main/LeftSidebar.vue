@@ -57,7 +57,7 @@
         :class="{ active: selectedApp === 'email' }"
         @click="gotoEmail"
       >
-        <q-icon name="mail" size="20px" />
+        <q-icon name="mail_outline" size="20px" />
         <span>Emails</span>
       </div>
     </nav>
@@ -71,7 +71,7 @@
         :class="{ active: isBucketNavActive(bucket.name) }"
         @click="changeBucket(bucket.name)"
       >
-        <q-icon name="cloud" size="20px" />
+        <q-icon name="cloud_queue" size="20px" />
         <span class="ellipsis">{{ bucket.name }}</span>
       </div>
     </div>
@@ -88,12 +88,12 @@
           class="q-mx-sm"
         />
         <div class="drive-nav-storage-text">
-          <q-icon name="cloud" size="14px" class="q-mr-xs" />
+          <q-icon name="cloud_queue" size="14px" class="q-mr-xs" />
           {{ storageUsedText }}
         </div>
       </div>
       <div class="drive-nav-item" @click="infoPopup = true">
-        <q-icon name="info" size="20px" />
+        <q-icon name="info_outline" size="20px" />
         <span>Info</span>
       </div>
       <div class="drive-nav-version">v{{ mainStore.version }}</div>
@@ -101,12 +101,16 @@
   </div>
 
   <q-dialog v-model="infoPopup">
-    <q-card class="drive-info-card">
-      <q-card-section>
-        <div class="text-h6">Thank you for using R2-Explorer</div>
-      </q-card-section>
+    <q-card class="dlg-card drive-info-card">
+      <div class="dlg-header">
+        <div class="dlg-heading">
+          <h3 class="dlg-title">Thank you for using R2-Explorer</h3>
+          <p class="dlg-desc">Informasi versi dan konfigurasi server aktif.</p>
+        </div>
+        <q-btn class="dlg-close" round flat dense icon="close" v-close-popup />
+      </div>
 
-      <q-card-section class="q-pt-none drive-info-body">
+      <div class="dlg-body drive-info-body">
         You are running version <b>{{ mainStore.version }}</b><br>
         <template v-if="updateAvailable">
           Latest version is <b>{{ latestVersion }}</b>. Learn how to
@@ -124,11 +128,11 @@
         <br><br>
         <b>Server configuration</b>
         <pre class="drive-info-config">{{ JSON.stringify(mainStore.config, null, 2) }}</pre>
-      </q-card-section>
+      </div>
 
-      <q-card-actions align="right">
-        <q-btn flat no-caps label="OK" color="primary" v-close-popup />
-      </q-card-actions>
+      <div class="dlg-footer">
+        <q-btn class="dlg-btn-ghost" flat no-caps label="OK" v-close-popup />
+      </div>
     </q-card>
   </q-dialog>
 
@@ -290,33 +294,35 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 8px 0 12px;
+  padding: 10px 0 12px;
   gap: 4px;
 }
 
 .drive-nav-top {
-  padding: 8px 16px 16px;
+  padding: 4px 12px 14px;
 }
 
 .drive-new-btn {
-  height: 48px;
-  padding: 0 24px;
-  border-radius: 24px;
-  background: var(--drive-surface);
-  color: var(--drive-text);
-  font-size: 14px;
-  font-weight: 500;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--drive-accent-fill);
+  color: var(--drive-on-accent-fill);
+  font-size: 13.5px;
+  font-weight: 600;
   justify-content: flex-start;
-  box-shadow: var(--drive-elev-1);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.14);
   transition:
     background-color var(--drive-dur) var(--drive-ease),
     box-shadow var(--drive-dur) var(--drive-ease),
+    filter var(--drive-dur) var(--drive-ease),
     transform var(--drive-dur) var(--drive-ease);
 }
 
 .drive-new-btn:hover {
-  background: var(--drive-hover);
-  box-shadow: var(--drive-elev-2);
+  filter: brightness(1.06);
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.18);
 }
 
 .drive-new-btn:active {
@@ -338,59 +344,71 @@ export default defineComponent({
 .drive-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  padding: 0 4px;
 }
 
 .drive-nav-section {
   margin-top: 16px;
+  padding: 0 4px;
 }
 
 .drive-nav-section-title {
-  padding: 0 24px 8px;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 0 22px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--drive-text-muted);
-  text-transform: none;
 }
 
 .drive-nav-storage {
-  padding: 8px 16px 4px;
+  margin: 0 12px 8px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 10px;
+  background: var(--drive-surface);
 }
 
 .drive-nav-storage-text {
   display: flex;
   align-items: center;
-  padding: 4px 8px 0;
+  padding: 6px 0 0;
   font-size: 11px;
+  line-height: 1.35;
   color: var(--drive-text-muted);
 }
 
 .drive-nav-footer {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .drive-nav-version {
-  padding: 0 24px;
-  font-size: 11px;
+  padding: 4px 24px 0;
+  font-size: 10.5px;
   color: var(--drive-text-muted);
 }
 
 .drive-info-card {
   width: 480px;
-  max-width: 90vw;
 }
 
 .drive-info-body {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--drive-text-secondary);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .drive-info-config {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   padding: 12px;
-  border-radius: 8px;
-  background: var(--drive-hover);
+  border: 1px solid var(--drive-border-soft);
+  border-radius: 10px;
+  background: var(--drive-muted-bg);
+  color: var(--drive-text);
   font-size: 12px;
   overflow: auto;
 }
